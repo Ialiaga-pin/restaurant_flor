@@ -4,13 +4,12 @@ import cl.mayor.artifact.pos.dominio.*;
 import cl.mayor.artifact.pos.repositorio.MesaRepository;
 import cl.mayor.artifact.pos.repositorio.OrdenRepository;
 import cl.mayor.artifact.pos.web.dto.MesaVista;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -21,21 +20,16 @@ import java.util.Map;
 
 @Service
 public class MesaService {
+    private static final Logger log = LoggerFactory.getLogger(MesaService.class);
 
     private final MesaRepository mesas;
     private final OrdenRepository ordenes;
     private final NotificadorTiempoReal notificador;
-    private final TransactionTemplate lecturaDespuesCommit;
 
-    public MesaService(MesaRepository mesas, OrdenRepository ordenes,
-                       NotificadorTiempoReal notificador,
-                       PlatformTransactionManager transactionManager) {
+    public MesaService(MesaRepository mesas, OrdenRepository ordenes, NotificadorTiempoReal notificador) {
         this.mesas = mesas;
         this.ordenes = ordenes;
         this.notificador = notificador;
-        this.lecturaDespuesCommit = new TransactionTemplate(transactionManager);
-        this.lecturaDespuesCommit.setReadOnly(true);
-        this.lecturaDespuesCommit.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     /**
@@ -94,7 +88,9 @@ public class MesaService {
         orden.setEstado(OrdenEstado.ABIERTA);
         orden.setTotal(BigDecimal.ZERO);
         Orden guardada = ordenes.save(orden);
-        emitirDespuesDeCommit(mesaId);
+        MesaVista vista = construirVista(mesa, guardada.getId(), camarero.getId());
+        log.info("[MESAS] ocupar mesa={} user={}", mesa.getNumero(), camarero.getUsername());
+        emitirDespuesDeCommit(vista);
         return guardada;
     }
 
@@ -112,7 +108,9 @@ public class MesaService {
         orden.setFechaCierre(OffsetDateTime.now());
         Long mesaId = orden.getMesa().getId();
         mesas.liberar(mesaId);
-        emitirDespuesDeCommit(mesaId);
+        Mesa m2 = mesas.findById(mesaId).orElseThrow();
+        log.info("[MESAS] {} mesa={} orden={}", orden.getEstado(), m2.getNumero(), ordenId);
+        emitirDespuesDeCommit(construirVista(m2, null, usuario != null ? usuario.getId() : null));
     }
 
     @Transactional
@@ -126,14 +124,21 @@ public class MesaService {
         orden.setFechaCierre(OffsetDateTime.now());
         Long mesaId = orden.getMesa().getId();
         mesas.liberar(mesaId);
-        emitirDespuesDeCommit(mesaId);
+        Mesa m2 = mesas.findById(mesaId).orElseThrow();
+        log.info("[MESAS] {} mesa={} orden={}", orden.getEstado(), m2.getNumero(), ordenId);
+        emitirDespuesDeCommit(construirVista(m2, null, null));
     }
 
-    private void emitirDespuesDeCommit(Long mesaId) {
+    private MesaVista construirVista(Mesa mesa, Long ordenId, Long usuarioActualId) {
+        String atiende = mesa.getLockedBy() != null ? mesa.getLockedBy().getUsername() : null;
+        boolean mia = mesa.getLockedBy() != null && mesa.getLockedBy().getId().equals(usuarioActualId);
+        return new MesaVista(mesa.getId(), mesa.getNumero(), mesa.getEstado().name(), atiende, ordenId, mia);
+    }
+
+    private void emitirDespuesDeCommit(MesaVista vista) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                MesaVista vista = lecturaDespuesCommit.execute(status -> vistaDeMesa(mesaId, null));
                 notificador.mesaCambio(vista);
             }
         });

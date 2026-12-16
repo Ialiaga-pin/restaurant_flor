@@ -3,16 +3,16 @@ package cl.mayor.artifact.pos.web;
 import cl.mayor.artifact.pos.dominio.Usuario;
 import cl.mayor.artifact.pos.repositorio.UsuarioRepository;
 import cl.mayor.artifact.pos.servicio.MesaService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/camarero")
 public class MesasCamareroController {
-
     private final UsuarioRepository usuarios;
     private final MesaService servicio;
 
@@ -26,50 +26,34 @@ public class MesasCamareroController {
     }
 
     private boolean esMod(Authentication auth) {
-        return auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_MOD"));
+        return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_MOD"));
     }
 
     @GetMapping("/mesas")
     public String grid(Model model, Authentication auth) {
         Usuario u = usuarioActual(auth);
-        model.addAttribute("mesas", servicio.vistaMesas(u.getId()));  // datos planos
+        model.addAttribute("mesas", servicio.vistaMesas(u.getId()));
         model.addAttribute("usuario", u);
         model.addAttribute("esMod", esMod(auth));
         return "mesas";
     }
 
     @PostMapping("/mesas/{id}/ocupar")
-    public String ocupar(@PathVariable Long id, Authentication auth, RedirectAttributes ra) {
-        try {
-            servicio.ocupar(id, usuarioActual(auth));
-        } catch (IllegalStateException | IllegalArgumentException e) {
-            ra.addFlashAttribute("error", e.getMessage());
-        }
-        return "redirect:/camarero/mesas";
+    public ResponseEntity<Void> ocupar(@PathVariable Long id, Authentication auth) {
+        servicio.ocupar(id, usuarioActual(auth));
+        return ResponseEntity.ok().build();
     }
 
     @PostMapping("/ordenes/{id}/finalizar")
-    public String finalizar(@PathVariable Long id, Authentication auth, RedirectAttributes ra) {
-        try {
-            servicio.finalizar(id, usuarioActual(auth), esMod(auth));
-        } catch (IllegalStateException | IllegalArgumentException e) {
-            ra.addFlashAttribute("error", e.getMessage());
-        }
-        return "redirect:/camarero/mesas";
+    public ResponseEntity<Void> finalizar(@PathVariable Long id, Authentication auth) {
+        servicio.finalizar(id, usuarioActual(auth), esMod(auth));
+        return ResponseEntity.ok().build();
     }
 
     @PostMapping("/ordenes/{id}/anular")
-    public String anular(@PathVariable Long id, Authentication auth, RedirectAttributes ra) {
-        if (!esMod(auth)) {
-            ra.addFlashAttribute("error", "Solo MOD puede anular órdenes");
-            return "redirect:/camarero/mesas";
-        }
-        try {
-            servicio.anular(id);
-        } catch (IllegalStateException | IllegalArgumentException e) {
-            ra.addFlashAttribute("error", e.getMessage());
-        }
-        return "redirect:/camarero/mesas";
+    public ResponseEntity<Void> anular(@PathVariable Long id, Authentication auth) {
+        if (!esMod(auth)) throw new AccessDeniedException("Solo MOD puede anular órdenes");
+        servicio.anular(id);
+        return ResponseEntity.ok().build();
     }
 }

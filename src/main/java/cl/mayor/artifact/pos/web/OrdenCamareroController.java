@@ -3,11 +3,11 @@ package cl.mayor.artifact.pos.web;
 import cl.mayor.artifact.pos.dominio.Usuario;
 import cl.mayor.artifact.pos.repositorio.UsuarioRepository;
 import cl.mayor.artifact.pos.servicio.OrdenService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/camarero")
@@ -34,13 +34,9 @@ public class OrdenCamareroController {
     }
 
     @PostMapping("/ordenes/{id}/items")
-    public String agregar(@PathVariable Long id, @RequestParam Long varianteId, @RequestParam int cantidad,
-                          Authentication auth, RedirectAttributes ra) {
-        try {
-            servicio.agregarItem(id, varianteId, cantidad, actual(auth), esMod(auth));
-        } catch (IllegalStateException | IllegalArgumentException e) {
-            ra.addFlashAttribute("error", e.getMessage());
-        }
-        return "redirect:/camarero/ordenes/" + id;
+    public ResponseEntity<Void> agregar(@PathVariable Long id, @RequestParam Long varianteId,
+                                        @RequestParam int cantidad, Authentication auth) {
+        servicio.agregarItem(id, varianteId, cantidad, actual(auth), esMod(auth));
+        return ResponseEntity.ok().build();
     }
 }
