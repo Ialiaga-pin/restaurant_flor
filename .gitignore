@@ -40,3 +40,4 @@ application-local.yml
 logs/
 .DS_Store
 Thumbs.db
+/codex.md
