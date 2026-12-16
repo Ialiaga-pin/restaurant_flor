@@ -21,9 +21,9 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/health", "/login", "/css/**", "/favicon.ico").permitAll()
+                        .requestMatchers("/ws/**", "/health", "/login", "/css/**", "/favicon.ico").permitAll()
                         .requestMatchers("/mod/**").hasRole("MOD")          // zona exclusiva del MOD
-                        .requestMatchers("/camarero/**").hasRole("CAMARERO") // zona exclusiva camarero
+                        .requestMatchers("/camarero/**").hasAnyRole("CAMARERO", "MOD")
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")

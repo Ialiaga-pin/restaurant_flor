@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>POS · Mesas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="app-body">
+<header class="app-header">
+    <span>🍽️ Mesas · <strong th:text="${usuario.username}">user</strong></span>
+    <form th:action="@{/logout}" method="post">
+        <button class="btn-salir" type="submit">Salir</button>
+    </form>
+</header>
+
+<p class="banner error" th:if="${error}" th:text="${error}"></p>
+
+<main class="mesas-grid">
+    <div th:each="m : ${mesas}"
+         class="mesa-card"
+         th:attr="data-mesa-id=${m.id}"
+         th:classappend="'mesa-' + ${#strings.toLowerCase(m.estado)}">
+
+        <span class="mesa-numero" th:text="${m.numero}">1</span>
+        <span class="mesa-estado" th:text="${m.estado}">LIBRE</span>
+        <span class="mesa-atiende" th:if="${m.atiende != null}"
+              th:text="'👤 ' + ${m.atiende}"></span>
+
+        <!-- Mesa libre: cualquiera la ocupa -->
+        <form th:if="${m.estado == 'LIBRE'}"
+              th:action="@{/camarero/mesas/{id}/ocupar(id=${m.id})}" method="post">
+            <button class="btn-mesa" type="submit">Ocupar</button>
+        </form>
+
+        <!-- Mesa ocupada: solo el dueño o el MOD cobran -->
+        <form th:if="${m.ordenAbiertaId != null and (m.mia or esMod)}"
+              th:action="@{/camarero/ordenes/{id}/finalizar(id=${m.ordenAbiertaId})}"
+              method="post">
+            <button class="btn-mesa btn-cobrar" type="submit">Cobrar</button>
+        </form>
+
+        <!-- Solo MOD anula -->
+        <form th:if="${esMod and m.ordenAbiertaId != null}"
+              th:action="@{/camarero/ordenes/{id}/anular(id=${m.ordenAbiertaId})}"
+              method="post">
+            <button class="btn-mesa btn-anular" type="submit">Anular</button>
+        </form>
+    </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+<script>
+    (() => {
+        let grid = document.querySelector('.mesas-grid');
+
+        async function actualizarMesa(mesaId) {
+            const response = await fetch('/camarero/mesas', { headers: { 'Accept': 'text/html' } });
+            if (!response.ok) return;
+            const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const actual = grid.querySelector(`[data-mesa-id="${mesaId}"]`);
+            const nuevo = html.querySelector(`[data-mesa-id="${mesaId}"]`);
+            if (actual && nuevo) actual.replaceWith(nuevo);
+        }
+
+        function conectar() {
+            const stomp = Stomp.over(new SockJS('/ws'));
+            stomp.debug = () => {};
+            stomp.connect({}, () => {
+                stomp.subscribe('/tema/mesas', message => {
+                    try {
+                        const evento = JSON.parse(message.body);
+                        if (evento.mesa?.id != null) actualizarMesa(evento.mesa.id);
+                    } catch (error) {
+                        console.warn('Evento WebSocket inválido', error);
+                    }
+                });
+                // Sincroniza el estado por si hubo cambios mientras esta página cargaba.
+                fetch('/camarero/mesas', { headers: { 'Accept': 'text/html' } })
+                    .then(response => response.ok ? response.text() : null)
+                    .then(source => {
+                        if (!source) return;
+                        const html = new DOMParser().parseFromString(source, 'text/html');
+                        const nuevoGrid = html.querySelector('.mesas-grid');
+                        if (nuevoGrid) {
+                            grid.replaceWith(nuevoGrid);
+                            grid = nuevoGrid;
+                        }
+                    })
+                    .catch(() => {});
+            }, error => {
+                console.warn('WebSocket desconectado; se reintentará en 3 segundos', error);
+                setTimeout(conectar, 3000);
+            });
+        }
+
+        conectar();
+    })();
+</script>
+</body>
+</html>

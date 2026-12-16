@@ -50,7 +50,49 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     cursor: pointer;
 }
 .btn-primary:active { transform: scale(.98); }  /* feedback táctil al tocar */
+.btn-anular { background: var(--error); color: #fff; }
 
 .login-msg { margin-top: 14px; text-align: center; font-size: .9rem; }
 .login-msg.error { color: var(--error); }
 .login-msg.ok { color: var(--primario); }
+
+.app-body { background: var(--fondo); color: var(--texto); min-height: 100dvh; }
+.app-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px; background: var(--tarjeta);
+    position: sticky; top: 0; z-index: 5;
+}
+.btn-salir {
+    background: transparent; color: var(--error);
+    border: 1px solid var(--error); border-radius: 10px;
+    padding: 10px 14px; font-size: .9rem; cursor: pointer;
+}
+.banner { margin: 12px 16px; padding: 12px; border-radius: 10px; text-align: center; }
+.banner.error { background: #7f1d1d; color: #fecaca; }
+.mesas-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+    gap: 12px;
+    padding: 16px;
+}
+.mesa-card {
+    background: var(--tarjeta);
+    border-radius: 14px;
+    padding: 14px 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    border: 2px solid transparent;
+}
+.mesa-libre          { border-color: var(--primario); }
+.mesa-ocupada        { border-color: var(--error); }
+.mesa-pendiente_pago { border-color: #f59e0b; }
+.mesa-numero { font-size: 1.8rem; font-weight: 700; }
+.mesa-estado { font-size: .7rem; letter-spacing: .06em; color: #94a3b8; }
+.mesa-atiende { font-size: .75rem; color: #cbd5e1; }
+.btn-mesa {
+    width: 100%; padding: 12px; margin-top: 4px;
+    border: none; border-radius: 10px; font-weight: 600;
+    background: var(--primario); color: #052e16; cursor: pointer;
+}
+.btn-cobrar { background: #f59e0b; color: #451a03; }
+.btn-anular { background: var(--error); color: white; }
+.btn-mesa:active { transform: scale(.97); }
