@@ -1,6 +1,7 @@
 package cl.mayor.artifact.pos.web;
 
 import cl.mayor.artifact.pos.dominio.Usuario;
+import cl.mayor.artifact.pos.dominio.Orden;
 import cl.mayor.artifact.pos.repositorio.UsuarioRepository;
 import cl.mayor.artifact.pos.servicio.MesaService;
 import org.springframework.http.ResponseEntity;
@@ -9,6 +10,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/camarero")
@@ -39,9 +41,9 @@ public class MesasCamareroController {
     }
 
     @PostMapping("/mesas/{id}/ocupar")
-    public ResponseEntity<Void> ocupar(@PathVariable Long id, Authentication auth) {
-        servicio.ocupar(id, usuarioActual(auth));
-        return ResponseEntity.ok().build();
+    public ResponseEntity<Map<String, Long>> ocupar(@PathVariable Long id, Authentication auth) {
+        Orden orden = servicio.ocupar(id, usuarioActual(auth));
+        return ResponseEntity.ok(Map.of("ordenId", orden.getId()));
     }
 
     @PostMapping("/ordenes/{id}/finalizar")

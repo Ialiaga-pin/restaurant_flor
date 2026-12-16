@@ -9,99 +9,115 @@
     <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body class="app-body">
+<a class="sr-only sr-focus" href="#contenido">Saltar al contenido</a>
 <header class="app-header">
-    <span>🍽️ Mesas · <strong th:text="${usuario.username}">user</strong></span>
+    <h1 class="app-titulo">Mesas · <span th:text="${usuario.username}">user</span></h1>
     <form th:action="@{/logout}" method="post">
         <button class="btn-salir" type="submit">Salir</button>
     </form>
 </header>
 
-<p class="banner error" th:if="${error}" th:text="${error}"></p>
+<p class="banner error" role="alert" th:if="${error}" th:text="${error}"></p>
 
-<main class="mesas-grid">
-    <div th:each="m : ${mesas}"
-         class="mesa-card"
-         th:attr="data-mesa-id=${m.id}"
+<main id="contenido" class="mesas-grid" role="list" aria-label="Mesas del restaurante">
+    <div th:each="m : ${mesas}" role="listitem"
+         class="mesa-card" th:attr="data-mesa-id=${m.id},aria-label=${'Mesa ' + m.numero + ', ' + m.estado}"
          th:classappend="'mesa-' + ${#strings.toLowerCase(m.estado)}">
-
         <span class="mesa-numero" th:text="${m.numero}">1</span>
         <span class="mesa-estado" th:text="${m.estado}">LIBRE</span>
-        <span class="mesa-atiende" th:if="${m.atiende != null}"
-              th:text="'👤 ' + ${m.atiende}"></span>
+        <span class="mesa-atiende" th:if="${m.atiende != null}" th:text="'👤 ' + ${m.atiende}"></span>
 
-        <!-- Mesa libre: cualquiera la ocupa -->
-        <form data-pos th:if="${m.estado == 'LIBRE'}"
+        <form th:if="${m.estado == 'LIBRE'}" data-pos data-goto="orden"
               th:action="@{/camarero/mesas/{id}/ocupar(id=${m.id})}" method="post">
-            <button class="btn-mesa" type="submit">Ocupar</button>
-        </form>
-
-        <!-- Mesa ocupada: solo el dueño o el MOD cobran -->
-        <form data-pos th:if="${m.ordenAbiertaId != null and (m.mia or esMod)}"
-              th:action="@{/camarero/ordenes/{id}/finalizar(id=${m.ordenAbiertaId})}"
-              method="post">
-            <button class="btn-mesa btn-cobrar" type="submit">Cobrar</button>
+            <button class="btn-mesa" type="submit">Ordenar</button>
         </form>
 
         <a class="btn-mesa btn-ver" th:if="${m.ordenAbiertaId != null and (m.mia or esMod)}"
            th:href="@{/camarero/ordenes/{id}(id=${m.ordenAbiertaId})}">Ver orden</a>
 
-        <!-- Solo MOD anula -->
-        <form data-pos th:if="${esMod and m.ordenAbiertaId != null}"
-              th:action="@{/camarero/ordenes/{id}/anular(id=${m.ordenAbiertaId})}"
-              method="post">
+        <form th:if="${m.ordenAbiertaId != null and (m.mia or esMod)}" data-pos
+              th:action="@{/camarero/ordenes/{id}/finalizar(id=${m.ordenAbiertaId})}" method="post">
+            <button class="btn-mesa btn-cobrar" type="submit">Cobrar</button>
+        </form>
+
+        <form th:if="${esMod and m.ordenAbiertaId != null}" data-pos
+              th:action="@{/camarero/ordenes/{id}/anular(id=${m.ordenAbiertaId})}" method="post">
             <button class="btn-mesa btn-anular" type="submit">Anular</button>
         </form>
     </div>
 </main>
+
 <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
 <script th:src="@{/js/app.js}"></script>
-<script>
-    (() => {
-        let grid = document.querySelector('.mesas-grid');
+<script th:inline="javascript">
+    const esMod = /*[[${esMod}]]*/ false;
 
-        async function actualizarMesa(mesaId) {
-            const response = await fetch('/camarero/mesas', { headers: { 'Accept': 'text/html' } });
-            if (!response.ok) return;
-            const html = new DOMParser().parseFromString(await response.text(), 'text/html');
-            const actual = grid.querySelector(`[data-mesa-id="${mesaId}"]`);
-            const nuevo = html.querySelector(`[data-mesa-id="${mesaId}"]`);
-            if (actual && nuevo) actual.replaceWith(nuevo);
+    function actionForm(url, label, buttonClass, gotoOrden = false) {
+        const form = document.createElement('form');
+        form.dataset.pos = '';
+        if (gotoOrden) form.dataset.goto = 'orden';
+        form.action = url;
+        form.method = 'post';
+        const button = document.createElement('button');
+        button.className = buttonClass;
+        button.type = 'submit';
+        button.textContent = label;
+        form.append(button);
+        return form;
+    }
+
+    function renderMesa(m) {
+        const card = document.createElement('div');
+        card.dataset.mesaId = m.id;
+        card.setAttribute('role', 'listitem');
+        card.className = 'mesa-card mesa-' + m.estado.toLowerCase();
+        card.setAttribute('aria-label', 'Mesa ' + m.numero + ', ' + m.estado);
+
+        const numero = document.createElement('span');
+        numero.className = 'mesa-numero';
+        numero.textContent = m.numero;
+        const estado = document.createElement('span');
+        estado.className = 'mesa-estado';
+        estado.textContent = m.estado;
+        card.append(numero, estado);
+
+        if (m.atiende) {
+            const atiende = document.createElement('span');
+            atiende.className = 'mesa-atiende';
+            atiende.textContent = '👤 ' + m.atiende;
+            card.append(atiende);
         }
-
-        function conectar() {
-            const stomp = Stomp.over(new SockJS('/ws'));
-            stomp.debug = () => {};
-            stomp.connect({}, () => {
-                stomp.subscribe('/tema/mesas', message => {
-                    try {
-                        const evento = JSON.parse(message.body);
-                        if (evento.mesa?.id != null) actualizarMesa(evento.mesa.id);
-                    } catch (error) {
-                        console.warn('Evento WebSocket inválido', error);
-                    }
-                });
-                // Sincroniza el estado por si hubo cambios mientras esta página cargaba.
-                fetch('/camarero/mesas', { headers: { 'Accept': 'text/html' } })
-                    .then(response => response.ok ? response.text() : null)
-                    .then(source => {
-                        if (!source) return;
-                        const html = new DOMParser().parseFromString(source, 'text/html');
-                        const nuevoGrid = html.querySelector('.mesas-grid');
-                        if (nuevoGrid) {
-                            grid.replaceWith(nuevoGrid);
-                            grid = nuevoGrid;
-                        }
-                    })
-                    .catch(() => {});
-            }, error => {
-                console.warn('WebSocket desconectado; se reintentará en 3 segundos', error);
-                setTimeout(conectar, 3000);
-            });
+        if (m.estado === 'LIBRE') {
+            card.append(actionForm('/camarero/mesas/' + m.id + '/ocupar', 'Ordenar', 'btn-mesa', true));
+        } else if (m.ordenAbiertaId) {
+            if (m.mia || esMod) {
+                const link = document.createElement('a');
+                link.className = 'btn-mesa btn-ver';
+                link.href = '/camarero/ordenes/' + m.ordenAbiertaId;
+                link.textContent = 'Ver orden';
+                card.append(link);
+                card.append(actionForm('/camarero/ordenes/' + m.ordenAbiertaId + '/finalizar', 'Cobrar', 'btn-mesa btn-cobrar'));
+            }
+            if (esMod) card.append(actionForm('/camarero/ordenes/' + m.ordenAbiertaId + '/anular', 'Anular', 'btn-mesa btn-anular'));
         }
+        return card;
+    }
 
-        conectar();
-    })();
+    function aplicarCambio(mesa) {
+        if (!mesa) return;
+        const actual = document.querySelector('[data-mesa-id="' + CSS.escape(String(mesa.id)) + '"]');
+        if (actual) actual.replaceWith(renderMesa(mesa));
+    }
+
+    function conectar() {
+        const stomp = Stomp.over(new SockJS('/ws'));
+        stomp.debug = () => {};
+        stomp.connect({}, () => {
+            stomp.subscribe('/tema/mesas', message => aplicarCambio(JSON.parse(message.body).mesa));
+        }, () => setTimeout(conectar, 3000));
+    }
+    conectar();
 </script>
 </body>
 </html>

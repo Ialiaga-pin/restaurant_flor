@@ -15,4 +15,8 @@ public interface VarianteProductoRepository extends JpaRepository<VarianteProduc
     @Query(value = "UPDATE variantes_producto SET stock_actual = stock_actual - :cant " +
             "WHERE id = :id AND stock_actual >= :cant AND disponible = true", nativeQuery = true)
     int descontarStock(@Param("id") Long id, @Param("cant") int cant);
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = "UPDATE variantes_producto SET stock_actual = stock_actual + :cant WHERE id = :id", nativeQuery = true)
+    int sumarStock(@Param("id") Long id, @Param("cant") int cant);
 }

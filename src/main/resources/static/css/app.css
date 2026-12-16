@@ -114,3 +114,26 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .cant { width: 56px; font-size: 16px; padding: 8px; border-radius: 8px; border: 1px solid #334155; background: #0b1220; color: var(--texto); }
 .btn-agregar { flex: 1; padding: 10px; border: none; border-radius: 8px; background: var(--primario); color: #052e16; font-weight: 700; cursor: pointer; }
 .btn-agregar:disabled, .cant:disabled { opacity: .4; cursor: not-allowed; }
+
+:root { --muted: #9db0c4; }
+.var-codigo, .stock-badge, .mesa-estado, .vacio, .lineas h2, .catalogo h2 { color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.sr-focus:focus { position: fixed; top: 8px; left: 8px; width: auto; height: auto; clip: auto; margin: 0; padding: 10px 14px; background: var(--primario); color: #052e16; border-radius: 8px; z-index: 99; }
+:focus-visible { outline: 3px solid var(--primario); outline-offset: 2px; }
+.app-titulo { font-size: 1.05rem; font-weight: 600; }
+.linea { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; }
+.linea-ctrl { display: flex; align-items: center; gap: 6px; }
+.linea-cant { min-width: 2ch; text-align: center; font-weight: 700; }
+.btn-step, .btn-quitar { min-width: 44px; min-height: 44px; border: none; border-radius: 10px; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+.btn-step { background: #334155; color: var(--texto); }
+.btn-quitar { background: #7f1d1d; color: #fecaca; }
+.btn-step:active, .btn-quitar:active { transform: scale(.95); }
+* { scrollbar-width: thin; scrollbar-color: #334155 var(--fondo); }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: var(--fondo); }
+*::-webkit-scrollbar-thumb { background: #334155; border-radius: 8px; border: 2px solid var(--fondo); }
+*::-webkit-scrollbar-thumb:hover { background: var(--primario); }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .btn-mesa:active, .btn-step:active, .btn-quitar:active { transform: none; }
+}

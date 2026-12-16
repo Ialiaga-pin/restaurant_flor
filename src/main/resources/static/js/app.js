@@ -3,6 +3,7 @@ function mostrarError(msg) {
     if (!banner) {
         banner = document.createElement('p');
         banner.className = 'banner error';
+        banner.setAttribute('role', 'alert');
         document.querySelector('.app-header').after(banner);
     }
     banner.textContent = msg;
@@ -12,8 +13,8 @@ function mostrarError(msg) {
 }
 
 async function posAccion(url, body) {
-    const token = document.querySelector('meta[name="_csrf"]').content;
-    const header = document.querySelector('meta[name="_csrf_header"]').content;
+    const token = document.querySelector('meta[name="_csrf"]')?.content;
+    const header = document.querySelector('meta[name="_csrf_header"]')?.content;
     const res = await fetch(url, {
         method: 'POST',
         credentials: 'same-origin',
@@ -22,21 +23,27 @@ async function posAccion(url, body) {
     });
     if (!res.ok) {
         let msg = 'Error inesperado';
-        try { msg = (await res.json()).error || msg; } catch (e) { /* respuesta vacía/no JSON */ }
+        try { msg = (await res.json()).error || msg; } catch (e) { /* respuesta sin JSON */ }
         mostrarError(msg);
-        return false;
+        return null;
     }
-    return true;
+    try { return await res.json(); } catch (e) { return {}; }
 }
 
-document.addEventListener('submit', async (e) => {
-    const form = e.target;
+document.addEventListener('submit', async event => {
+    const form = event.target;
     if (!(form instanceof HTMLFormElement) || !form.matches('form[data-pos]')) return;
-    e.preventDefault();
+    event.preventDefault();
     const body = {};
     new FormData(form).forEach((value, key) => { body[key] = value; });
     try {
-        await posAccion(form.action, body);
+        const result = await posAccion(form.action, body);
+        if (!result) return;
+        if (form.dataset.goto === 'orden' && result.ordenId) {
+            location.assign('/camarero/ordenes/' + result.ordenId);
+            return;
+        }
+        if (window.posTrasAccion) window.posTrasAccion(result);
     } catch (error) {
         mostrarError('Error inesperado');
     }
