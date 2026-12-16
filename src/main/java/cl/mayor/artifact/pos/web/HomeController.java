@@ -9,8 +9,9 @@ public class HomeController {
 
     @GetMapping("/")
     public String inicio(Authentication auth) {
-        boolean esMod = auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_MOD"));
-        return esMod ? "redirect:/mod/panel" : "redirect:/camarero/mesas";
+        // Por ahora TODOS aterrizan en el grid de mesas.
+        // El MOD ve lo mismo pero con poderes extra (Cobrar/Anular cualquier orden).
+        // Cuando exista el panel real (M4/M5), el MOD aterrizará ahí.
+        return "redirect:/camarero/mesas";
     }
 }
