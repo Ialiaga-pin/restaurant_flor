@@ -40,6 +40,9 @@
             <button class="btn-mesa btn-cobrar" type="submit">Cobrar</button>
         </form>
 
+        <a class="btn-mesa btn-ver" th:if="${m.ordenAbiertaId != null and (m.mia or esMod)}"
+           th:href="@{/camarero/ordenes/{id}(id=${m.ordenAbiertaId})}">Ver orden</a>
+
         <!-- Solo MOD anula -->
         <form th:if="${esMod and m.ordenAbiertaId != null}"
               th:action="@{/camarero/ordenes/{id}/anular(id=${m.ordenAbiertaId})}"

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>POS · Orden</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="app-body">
+<header class="app-header">
+    <a class="btn-volver" th:href="@{/camarero/mesas}">← Mesas</a>
+    <span>Mesa <strong th:text="${orden.mesaNumero}">1</strong></span>
+    <span class="orden-total">$<span th:text="${orden.total}">0</span></span>
+</header>
+
+<p class="banner error" th:if="${error}" th:text="${error}"></p>
+
+<section class="lineas">
+    <h2>En la orden</h2>
+    <p th:if="${#lists.isEmpty(orden.lineas)}" class="vacio">Aún no hay ítems.</p>
+    <div class="linea" th:each="l : ${orden.lineas}">
+        <span th:text="${l.cantidad + '× ' + l.nombre}">1× Pino</span>
+        <span th:text="${'$' + l.subtotal}">$1500</span>
+    </div>
+</section>
+
+<section class="catalogo">
+    <h2>Agregar</h2>
+    <div class="catalogo-grid">
+        <div class="var-card" th:each="v : ${catalogo}">
+            <span class="var-nombre" th:text="${v.nombre}">Pino</span>
+            <span class="var-codigo" th:text="${v.codigo}">EMP-PINO</span>
+            <span class="var-precio" th:text="${'$' + v.precio}">$1500</span>
+            <span class="stock-badge" th:text="${'stock ' + v.stock}">stock 30</span>
+            <form th:action="@{/camarero/ordenes/{id}/items(id=${orden.id})}" method="post">
+                <input type="hidden" name="varianteId" th:value="${v.id}">
+                <input class="cant" type="number" name="cantidad" value="1" min="1"
+                       th:max="${v.stock}" th:disabled="${v.stock == 0 or !v.disponible or orden.estado != 'ABIERTA'}">
+                <button class="btn-agregar" type="submit"
+                        th:disabled="${v.stock == 0 or !v.disponible or orden.estado != 'ABIERTA'}">+</button>
+            </form>
+        </div>
+    </div>
+</section>
+</body>
+</html>
