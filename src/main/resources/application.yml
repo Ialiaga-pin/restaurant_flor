@@ -15,6 +15,7 @@ spring:
         format_sql: true
   thymeleaf:
     cache: false
+    check-template-location: false
 server:
   port: ${PORT:8080}
 logging:

@@ -1,4 +1,4 @@
-package cl.umayor.pos.config;
+package cl.mayor.artifact.pos.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
