@@ -1,0 +1,56 @@
+:root {
+    --fondo: #0f172a;
+    --tarjeta: #1e293b;
+    --texto: #f1f5f9;
+    --primario: #22c55e;
+    --error: #ef4444;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+.login-body {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    background: var(--fondo);
+    color: var(--texto);
+    padding: 16px;
+}
+.login-card {
+    width: 100%;
+    max-width: 380px;
+    background: var(--tarjeta);
+    border-radius: 16px;
+    padding: 28px 22px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+}
+.login-title { font-size: 1.5rem; text-align: center; }
+.login-subtitle { text-align: center; color: #94a3b8; margin: 6px 0 20px; font-size: .95rem; }
+
+.login-form label { display: block; margin: 12px 0 6px; font-size: .95rem; }
+.login-form input {
+    width: 100%;
+    font-size: 16px;                 /* ≥16px evita el zoom automático de iOS al enfocar */
+    padding: 14px 12px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    background: #0b1220;
+    color: var(--texto);
+}
+.btn-primary {
+    width: 100%;
+    margin-top: 20px;
+    padding: 16px;                   /* target táctil ≥ 48px: pulgar feliz */
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #052e16;
+    background: var(--primario);
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+}
+.btn-primary:active { transform: scale(.98); }  /* feedback táctil al tocar */
+
+.login-msg { margin-top: 14px; text-align: center; font-size: .9rem; }
+.login-msg.error { color: var(--error); }
+.login-msg.ok { color: var(--primario); }

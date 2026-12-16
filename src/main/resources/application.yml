@@ -18,6 +18,9 @@ spring:
     check-template-location: false
 server:
   port: ${PORT:8080}
+  servlet:
+    session:
+      timeout: 4h
 logging:
   level:
     org.hibernate.SQL: ${SQL_LOG:debug}
