@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<body>
+<header class="app-header" th:fragment="nav(usuario, pagina)">
+    <nav class="nav-principal" aria-label="Navegación principal">
+        <a class="nav-link" th:if="${usuario.rol == 'MOD'}" th:href="@{/mod/panel}"
+           th:attr="aria-current=${pagina == 'panel'} ? 'page'">🏠 Panel</a>
+        <a class="nav-link" th:href="@{/camarero/mesas}"
+           th:attr="aria-current=${pagina == 'mesas'} ? 'page'">🍽️ Mesas</a>
+        <a class="nav-link" th:if="${usuario.rol == 'MOD'}" th:href="@{/mod/inventario}"
+           th:attr="aria-current=${pagina == 'inventario'} ? 'page'">📦 Inventario</a>
+        <a class="nav-link" th:if="${usuario.rol == 'MOD'}" th:href="@{/mod/cierre}"
+           th:attr="aria-current=${pagina == 'cierre'} ? 'page'">🌙 Cierre</a>
+    </nav>
+    <span class="nav-user" th:text="${usuario.username}">user</span>
+    <form th:action="@{/logout}" method="post">
+        <button class="btn-salir" type="submit">Salir</button>
+    </form>
+</header>
+</body>
+</html>

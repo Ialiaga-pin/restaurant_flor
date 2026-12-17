@@ -6,10 +6,13 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.util.List;
+import java.util.Optional;
 
 public interface VarianteProductoRepository extends JpaRepository<VarianteProducto, Long> {
     @Query("SELECT v FROM VarianteProducto v JOIN FETCH v.producto ORDER BY v.producto.nombre, v.nombreVariante")
     List<VarianteProducto> findAllConProducto();
+
+    Optional<VarianteProducto> findByCodigo(String codigo);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = "UPDATE variantes_producto SET stock_inicial = :n, stock_actual = :n, disponible = true WHERE id = :id", nativeQuery = true)

@@ -19,4 +19,9 @@ public interface MesaRepository extends JpaRepository<Mesa, Long> {
     @Query(value = "UPDATE mesas SET estado='LIBRE', locked_by_usuario_id=NULL, locked_desde=NULL WHERE id=:id", nativeQuery = true)
     int liberar(@Param("id") Long id);
 
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = "UPDATE mesas SET estado='LIBRE', locked_by_usuario_id=NULL, locked_desde=NULL " +
+            "WHERE estado <> 'LIBRE'", nativeQuery = true)
+    int liberarTodas();
+
 }

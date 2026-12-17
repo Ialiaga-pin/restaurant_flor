@@ -27,4 +27,8 @@ public class NotificadorTiempoReal {
     public void ordenCambio(OrdenVista orden) {
         broker.convertAndSend("/tema/orden/" + orden.getId(), orden);
     }
+
+    public void cierre() {
+        broker.convertAndSend("/tema/sistema", (Object) java.util.Map.of("tipo", "CIERRE"));
+    }
 }

@@ -11,12 +11,8 @@
 </head>
 <body class="app-body">
 <a class="sr-only sr-focus" href="#contenido">Saltar al contenido</a>
-<header class="app-header">
-    <h1 class="app-titulo">Mesas · <span th:text="${usuario.username}">user</span></h1>
-    <form th:action="@{/logout}" method="post">
-        <button class="btn-salir" type="submit">Salir</button>
-    </form>
-</header>
+<div th:replace="~{fragments/nav :: nav(${usuario}, 'mesas')}"></div>
+<h1 class="sr-only">Mesas del restaurante</h1>
 
 <p class="banner error" role="alert" th:if="${error}" th:text="${error}"></p>
 
@@ -116,6 +112,9 @@
         stomp.debug = () => {};
         stomp.connect({}, () => {
             stomp.subscribe('/tema/mesas', message => aplicarCambio(JSON.parse(message.body).mesa));
+            stomp.subscribe('/tema/sistema', message => {
+                if (JSON.parse(message.body).tipo === 'CIERRE') location.reload();
+            });
         }, () => setTimeout(conectar, 3000));
     }
     conectar();

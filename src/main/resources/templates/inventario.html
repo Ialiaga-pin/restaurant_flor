@@ -11,11 +11,8 @@
 </head>
 <body class="app-body">
 <a class="sr-only sr-focus" href="#contenido">Saltar al contenido</a>
-<header class="app-header">
-    <a class="btn-volver" th:href="@{/mod/panel}">← Panel</a>
-    <h1 class="app-titulo">📦 Inventario</h1>
-    <span></span>
-</header>
+<div th:replace="~{fragments/nav :: nav(${usuario}, 'inventario')}"></div>
+<h1 class="sr-only">Inventario</h1>
 
 <p class="banner error" role="alert" th:if="${error}" th:text="${error}"></p>
 

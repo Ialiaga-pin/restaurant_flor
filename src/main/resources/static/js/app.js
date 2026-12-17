@@ -34,6 +34,7 @@ document.addEventListener('submit', async event => {
     const form = event.target;
     if (!(form instanceof HTMLFormElement) || !form.matches('form[data-pos]')) return;
     event.preventDefault();
+    if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) return;
     const body = {};
     new FormData(form).forEach((value, key) => { body[key] = value; });
     try {

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <title>POS · Cierre de día</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="app-body">
+<a class="sr-only sr-focus" href="#contenido">Saltar al contenido</a>
+<div th:replace="~{fragments/nav :: nav(${usuario}, 'cierre')}"></div>
+<div class="orden-bar">
+    <h1>Cierre · <span th:text="${cierre.fecha}">2026-12-17</span></h1>
+    <span class="orden-total" aria-live="polite" aria-atomic="true">$<span th:text="${cierre.totalVentas}">0</span></span>
+</div>
+
+<p class="banner error" role="alert" th:if="${error}" th:text="${error}"></p>
+
+<main id="contenido" class="catalogo">
+    <h2>Ventas del día (<span th:text="${cierre.totalOrdenes}">0</span> órdenes)</h2>
+    <div class="linea" th:each="l : ${cierre.lineas}">
+        <span th:text="${l.cantidad} + ' × ' + ${l.nombre}">1 × Pino</span>
+        <span th:text="'$' + ${l.ingresos}">$1500</span>
+    </div>
+    <p class="vacio" th:if="${#lists.isEmpty(cierre.lineas)}">Sin ventas registradas hoy.</p>
+
+    <div class="panel-menu">
+        <a class="btn-mesa btn-ver" th:href="@{/mod/cierre/csv}">⬇️ Descargar CSV (Excel)</a>
+        <form data-pos data-confirm="¿Cerrar el día? Se purgan las órdenes cerradas y se liberan las mesas."
+              th:action="@{/mod/cierre/ejecutar}" method="post">
+            <button class="btn-mesa btn-anular" type="submit">🌙 Cerrar día</button>
+        </form>
+    </div>
+</main>
+
+<script th:src="@{/js/app.js}"></script>
+<script>
+    window.posTrasAccion = () => location.reload();
+</script>
+</body>
+</html>

@@ -16,6 +16,19 @@ spring:
   thymeleaf:
     cache: ${THYMELEAF_CACHE:false}
     check-template-location: false
+pos:
+  mail:
+    destino: ${MAIL_DESTINO:}
+# Configuración opcional del servidor SMTP:
+# spring:
+#   mail:
+#     host: ${MAIL_HOST:}
+#     port: ${MAIL_PORT:587}
+#     username: ${MAIL_USER:}
+#     password: ${MAIL_PASS:}
+#     properties:
+#       mail.smtp.auth: true
+#       mail.smtp.starttls.enable: true
 server:
   port: ${PORT:8080}
   servlet:
