@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>POS · Panel MOD</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+</head>
+<body class="app-body">
+<header class="app-header">
+    <h1 class="app-titulo">🛠️ Panel MOD · <span th:text="${usuario.username}">mod</span></h1>
+    <form th:action="@{/logout}" method="post">
+        <button class="btn-salir" type="submit">Salir</button>
+    </form>
+</header>
+<main class="panel-menu">
+    <a class="btn-mesa" th:href="@{/mod/inventario}">📦 Inventario del día</a>
+    <a class="btn-mesa btn-ver" th:href="@{/camarero/mesas}">🍽️ Supervisar mesas</a>
+</main>
+</body>
+</html>

@@ -11,6 +11,14 @@ public interface VarianteProductoRepository extends JpaRepository<VarianteProduc
     @Query("SELECT v FROM VarianteProducto v JOIN FETCH v.producto ORDER BY v.producto.nombre, v.nombreVariante")
     List<VarianteProducto> findAllConProducto();
 
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = "UPDATE variantes_producto SET stock_inicial = :n, stock_actual = :n, disponible = true WHERE id = :id", nativeQuery = true)
+    int fijarStockDia(@Param("id") Long id, @Param("n") int n);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = "UPDATE variantes_producto SET stock_actual = :n WHERE id = :id", nativeQuery = true)
+    int ajustarStock(@Param("id") Long id, @Param("n") int n);
+
     @Modifying(flushAutomatically = true)
     @Query(value = "UPDATE variantes_producto SET stock_actual = stock_actual - :cant " +
             "WHERE id = :id AND stock_actual >= :cant AND disponible = true", nativeQuery = true)

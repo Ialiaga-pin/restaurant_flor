@@ -36,4 +36,10 @@ public class ManejadorErrores {
         log.error("[ERROR] {} {} -> 500", req.getMethod(), req.getRequestURI(), e);
         return ResponseEntity.status(500).body(Map.of("error", "Error interno, intenta de nuevo"));
     }
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ResponseEntity<Map<String, String>> noRecurso(
+            org.springframework.web.servlet.resource.NoResourceFoundException e, HttpServletRequest req) {
+        log.debug("[404] {} {}", req.getMethod(), req.getRequestURI());
+        return ResponseEntity.status(404).body(Map.of("error", "Recurso no encontrado"));
+    }
 }

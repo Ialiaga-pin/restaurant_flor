@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <title>POS · Inventario</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="app-body">
+<a class="sr-only sr-focus" href="#contenido">Saltar al contenido</a>
+<header class="app-header">
+    <a class="btn-volver" th:href="@{/mod/panel}">← Panel</a>
+    <h1 class="app-titulo">📦 Inventario</h1>
+    <span></span>
+</header>
+
+<p class="banner error" role="alert" th:if="${error}" th:text="${error}"></p>
+
+<main id="contenido">
+    <section class="catalogo" aria-label="Apertura de turno">
+        <h2>Apertura: stock del día (conteo inicial)</h2>
+        <form data-pos th:action="@{/mod/inventario/apertura}" method="post">
+            <div class="inv-row" th:each="v : ${inventario}" th:data-vid="${v.id}">
+                <span th:text="${v.codigo} + ' · ' + ${v.nombre}">COD · Nombre</span>
+                <span class="stock-badge" aria-live="polite" th:text="'actual ' + ${v.stockActual}">actual 1</span>
+                <input class="cant" type="number" min="0"
+                       th:name="'stock_' + ${v.id}" th:value="${v.stockInicial}"
+                       th:aria-label="'Stock de apertura para ' + ${v.nombre}">
+            </div>
+            <button class="btn-mesa" type="submit">Fijar stock del día</button>
+        </form>
+    </section>
+
+    <section class="catalogo" aria-label="Ajustes en turno">
+        <h2>En turno: ajustar y activar (stock actual)</h2>
+        <div class="catalogo-grid">
+            <div class="var-card" th:each="v : ${inventario}" th:data-vid="${v.id}">
+                <span class="var-nombre" th:text="${v.nombre}">Nombre</span>
+                <span class="var-codigo" th:text="${v.codigo}">COD</span>
+                <span class="stock-badge" aria-live="polite" th:text="'actual ' + ${v.stockActual}">actual 1</span>
+                <span class="disp-badge" th:text="${v.disponible} ? 'disponible' : 'FUERA DE VENTA'">disponible</span>
+                <form data-pos th:action="@{/mod/inventario/{id}/ajustar(id=${v.id})}" method="post">
+                    <input class="cant" type="number" min="0" name="nuevo" th:value="${v.stockActual}"
+                           th:aria-label="'Nuevo stock de ' + ${v.nombre}">
+                    <button class="btn-agregar" type="submit">Ajustar</button>
+                </form>
+                <form data-pos th:action="@{/mod/inventario/{id}/disponible(id=${v.id})}" method="post">
+                    <button class="btn-mesa btn-anular" type="submit"
+                            th:text="${v.disponible} ? 'Desactivar' : 'Activar'">Desactivar</button>
+                </form>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+<script th:src="@{/js/app.js}"></script>
+<script>
+    function actualizarVariante(s) {
+        document.querySelectorAll('[data-vid="' + s.varianteId + '"]').forEach(zone => {
+            const badge = zone.querySelector('.stock-badge');
+            if (badge) badge.textContent = 'actual ' + s.stock;
+            const disp = zone.querySelector('.disp-badge');
+            if (disp) disp.textContent = s.disponible ? 'disponible' : 'FUERA DE VENTA';
+            const tog = zone.querySelector('form[action$="/disponible"] button');
+            if (tog) tog.textContent = s.disponible ? 'Desactivar' : 'Activar';
+            const nuevo = zone.querySelector('input[name="nuevo"]');
+            if (nuevo) nuevo.value = s.stock;
+        });
+    }
+
+    window.posTrasAccion = () => {
+        fetch('/mod/inventario/vista').then(r => r.json()).then(list =>
+            list.forEach(v => actualizarVariante({ varianteId: v.id, stock: v.stockActual, disponible: v.disponible })));
+    };
+
+    function conectar() {
+        const stomp = Stomp.over(new SockJS('/ws'));
+        stomp.debug = () => {};
+        stomp.connect({}, () => {
+            stomp.subscribe('/tema/stock', m => actualizarVariante(JSON.parse(m.body)));
+        }, () => setTimeout(conectar, 3000));
+    }
+    conectar();
+</script>
+</body>
+</html>
