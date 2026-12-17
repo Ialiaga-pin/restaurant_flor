@@ -41,7 +41,7 @@
                                 th:aria-label="${'Eliminar ' + l.nombre + ' de la orden'}">🗑</button>
                     </form>
                 </span>
-                <details class="precio-special" th:if="${orden.estado == 'ABIERTA'}">
+                <details class="precio-special" th:if="${orden.estado == 'ABIERTA' and !esMod}">
                     <summary aria-label="Solicitar precio especial">💲</summary>
                     <form data-pos th:action="@{/camarero/ordenes/{id}/solicitudes(id=${orden.id})}" method="post">
                         <input type="hidden" name="detalleId" th:value="${l.id}">
@@ -52,6 +52,12 @@
                         <button class="btn-agregar" type="submit">Pedir</button>
                     </form>
                 </details>
+                <form class="precio-directo" data-pos th:if="${orden.estado == 'ABIERTA' and esMod}"
+                      th:action="@{/camarero/ordenes/{o}/items/{d}/precio(o=${orden.id},d=${l.id})}" method="post">
+                    <input class="cant" type="number" step="0.01" min="0.01" name="precioNuevo" required
+                           th:value="${l.precioUnitario}" th:aria-label="'Nuevo precio directo para ' + ${l.nombre}">
+                    <button class="btn-agregar btn-cobrar" type="submit">Cambiar precio</button>
+                </form>
             </span>
             <span class="linea-sub" th:text="${'$' + l.subtotal}">$1500</span>
         </div>
@@ -83,6 +89,7 @@
 <script th:src="@{/js/app.js}"></script>
 <script th:inline="javascript">
     const ordenId = /*[[${orden.id}]]*/ 0;
+    const esMod = /*[[${esMod}]]*/ false;
     let ordenAbierta = /*[[${orden.estado == 'ABIERTA'}]]*/ true;
 
     function formAccion(url, etiqueta, clase, ariaLabel) {
@@ -121,7 +128,28 @@
         controls.append(formAccion(base + '/mas', '+', 'btn-step', 'Agregar una unidad de ' + linea.nombre));
         controls.append(formAccion(base + '/quitar', '🗑', 'btn-quitar', 'Eliminar ' + linea.nombre + ' de la orden'));
         actions.append(controls);
-        if (ordenAbierta) {
+        if (ordenAbierta && esMod) {
+            const form = document.createElement('form');
+            form.className = 'precio-directo';
+            form.dataset.pos = '';
+            form.action = base + '/precio';
+            form.method = 'post';
+            const precio = document.createElement('input');
+            precio.className = 'cant';
+            precio.type = 'number';
+            precio.step = '0.01';
+            precio.min = '0.01';
+            precio.name = 'precioNuevo';
+            precio.value = linea.precioUnitario;
+            precio.required = true;
+            precio.setAttribute('aria-label', 'Nuevo precio directo para ' + linea.nombre);
+            const submit = document.createElement('button');
+            submit.className = 'btn-agregar btn-cobrar';
+            submit.type = 'submit';
+            submit.textContent = 'Cambiar precio';
+            form.append(precio, submit);
+            actions.append(form);
+        } else if (ordenAbierta) {
             const details = document.createElement('details');
             details.className = 'precio-special';
             const summary = document.createElement('summary');
@@ -209,6 +237,11 @@
     window.posTrasAccion = (result, form) => {
         if (result.orden) renderLineas(result.orden);
         if (result.stock) aplicarStock(result.stock);
+        if (form?.classList.contains('precio-directo')) {
+            fetch('/camarero/ordenes/' + ordenId + '/vista')
+                .then(response => response.ok ? response.json() : null)
+                .then(orden => { if (orden) renderLineas(orden); });
+        }
         if (form?.action.includes('/solicitudes')) {
             const details = form.closest('.precio-special');
             if (details) {

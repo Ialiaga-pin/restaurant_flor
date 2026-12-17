@@ -164,6 +164,7 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .linea-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .precio-special summary { cursor: pointer; padding: 6px 10px; border-radius: 8px; background: #334155; list-style: none; }
 .precio-special form { display: flex; gap: 6px; padding: 8px 0; flex-wrap: wrap; }
+.precio-directo { display: flex; gap: 6px; padding: 8px 0; flex-wrap: wrap; }
 .precio-special input[type="number"] { width: 110px; }
 .motivo { flex: 1; min-width: 120px; }
 .toast-zone { position: fixed; inset: auto 12px 12px auto; display: flex; flex-direction: column; gap: 10px; z-index: 50; }

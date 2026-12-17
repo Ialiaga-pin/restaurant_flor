@@ -44,20 +44,15 @@ public class SolicitudService {
         return new SolicitudVista(solicitud.getId(), detalle.getOrden().getId(),
                 detalle.getOrden().getMesa().getNumero(), detalle.getVariante().getNombreVariante(),
                 detalle.getPrecioUnitario(), solicitud.getPrecioNuevo(), solicitud.getMotivo(),
-                solicitud.getSolicitadaPor().getUsername(), solicitud.getEstado().name());
+                solicitud.getSolicitadaPor() != null ? solicitud.getSolicitadaPor().getUsername() : "?",
+                solicitud.getEstado().name());
     }
 
     @Transactional
     public void crear(Long ordenId, Long detalleId, BigDecimal precioNuevo, String motivo,
                       Usuario usuario, boolean esMod) {
-        if (precioNuevo == null || precioNuevo.signum() <= 0) {
-            throw new IllegalArgumentException("El precio especial debe ser mayor a 0");
-        }
-        try {
-            precioNuevo = precioNuevo.setScale(2, RoundingMode.UNNECESSARY);
-        } catch (ArithmeticException e) {
-            throw new IllegalArgumentException("El precio admite hasta 2 decimales");
-        }
+        if (esMod) throw new IllegalStateException("El MOD cambia el precio directamente, no lo solicita");
+        precioNuevo = validarPrecio(precioNuevo);
 
         DetalleOrden detalle = detalles.findByIdForUpdate(detalleId)
                 .orElseThrow(() -> new IllegalArgumentException("Línea inexistente"));
@@ -97,6 +92,48 @@ public class SolicitudService {
                 notificador.solicitudNueva(vista);
             }
         });
+    }
+
+    @Transactional
+    public void cambiarDirecto(Long ordenId, Long detalleId, BigDecimal precioNuevo, Usuario mod) {
+        if (mod == null || !"MOD".equals(mod.getRol())) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Solo MOD puede cambiar precios directamente");
+        }
+        precioNuevo = validarPrecio(precioNuevo);
+        DetalleOrden detalle = detalles.findByIdForUpdate(detalleId)
+                .orElseThrow(() -> new IllegalArgumentException("Línea inexistente"));
+        if (!detalle.getOrden().getId().equals(ordenId)) {
+            throw new IllegalArgumentException("La línea no pertenece a esta orden");
+        }
+        Orden orden = detalle.getOrden();
+        if (orden.getEstado() != OrdenEstado.ABIERTA) {
+            throw new IllegalStateException("La orden ya está cerrada");
+        }
+
+        detalle.setPrecioUnitario(precioNuevo);
+        detalle.setSubtotal(precioNuevo.multiply(BigDecimal.valueOf(detalle.getCantidad())));
+        detalles.save(detalle);
+        orden.setTotal(detalles.totalDe(ordenId));
+        log.info("[PRECIO] cambio directo orden={} detalle={} nuevo={} por={}",
+                ordenId, detalleId, precioNuevo, mod.getUsername());
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                notificador.ordenCambio(ordenService.vistaOrden(ordenId));
+            }
+        });
+    }
+
+    private BigDecimal validarPrecio(BigDecimal precio) {
+        if (precio == null || precio.signum() <= 0) {
+            throw new IllegalArgumentException("El precio debe ser mayor a 0");
+        }
+        try {
+            return precio.setScale(2, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException e) {
+            throw new IllegalArgumentException("El precio admite hasta 2 decimales");
+        }
     }
 
     @Transactional(readOnly = true)

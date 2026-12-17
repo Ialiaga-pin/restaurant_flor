@@ -7,6 +7,7 @@ import cl.mayor.artifact.pos.servicio.SolicitudService;
 import cl.mayor.artifact.pos.web.dto.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -82,6 +83,16 @@ public class OrdenCamareroController {
                                             @RequestParam(required = false) String motivo,
                                             Authentication auth) {
         solicitudService.crear(id, detalleId, precioNuevo, motivo, actual(auth), esMod(auth));
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/ordenes/{id}/items/{detalleId}/precio")
+    @ResponseBody
+    public ResponseEntity<Void> cambiarPrecio(@PathVariable Long id, @PathVariable Long detalleId,
+                                              @RequestParam java.math.BigDecimal precioNuevo,
+                                              Authentication auth) {
+        if (!esMod(auth)) throw new AccessDeniedException("Solo MOD cambia precios directamente");
+        solicitudService.cambiarDirecto(id, detalleId, precioNuevo, actual(auth));
         return ResponseEntity.ok().build();
     }
 }
