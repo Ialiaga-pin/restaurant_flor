@@ -21,6 +21,10 @@ async function posAccion(url, body) {
         headers: { [header]: token, 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams(body || {})
     });
+    if (res.redirected && new URL(res.url).pathname === '/login') {
+        location.assign(res.url);
+        return null;
+    }
     if (!res.ok) {
         let msg = 'Error inesperado';
         try { msg = (await res.json()).error || msg; } catch (e) { /* respuesta sin JSON */ }

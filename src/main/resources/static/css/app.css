@@ -108,6 +108,10 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .btn-ver { display: block; text-align: center; text-decoration: none; background: #334155; color: var(--texto); }
 .panel-menu { display: flex; flex-direction: column; gap: 12px; padding: 16px; max-width: 420px; }
 .panel-menu a { text-align: center; text-decoration: none; }
+.form-crear { display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 0 16px; }
+.form-crear input, .form-crear select { flex: 1; min-width: 120px; }
+.clave-linea { display: flex; align-items: center; gap: 6px; }
+.clave-huella { font-family: monospace; font-size: .72rem; color: var(--muted); overflow-wrap: anywhere; }
 /* --- Fila de apertura: nombre izquierda | stock actual + input derecha --- */
 .inv-row {
     display: grid;

@@ -34,6 +34,10 @@ server:
   servlet:
     session:
       timeout: 4h
+  error:
+    include-message: always
+    include-stacktrace: always
+    include-exception: true
 logging:
   level:
     org.hibernate.SQL: ${SQL_LOG:debug}

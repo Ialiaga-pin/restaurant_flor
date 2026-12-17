@@ -1,5 +1,7 @@
 package cl.mayor.artifact.pos.config;
 
+import cl.mayor.artifact.pos.repositorio.UsuarioRepository;
+import cl.mayor.artifact.pos.seguridad.UsuarioActivoFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -7,6 +9,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -18,7 +21,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, UsuarioRepository usuarios) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/ws/**", "/health", "/login", "/css/**", "/favicon.ico").permitAll()
@@ -35,6 +38,7 @@ public class SecurityConfig {
                         .invalidateHttpSession(true)
                         .deleteCookies("JSESSIONID")
                         .permitAll());
+        http.addFilterBefore(new UsuarioActivoFilter(usuarios), AuthorizationFilter.class);
         return http.build();
     }
 }

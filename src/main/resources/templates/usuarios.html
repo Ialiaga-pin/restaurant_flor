@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <title>POS · Usuarios</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="app-body" th:attr="data-mod-id=${usuario.id}">
+<a class="sr-only sr-focus" href="#contenido">Saltar al contenido</a>
+<div th:replace="~{fragments/nav :: nav(${usuario}, 'usuarios')}"></div>
+<h1 class="sr-only">Gestión de usuarios</h1>
+
+<main id="contenido" class="catalogo">
+    <h2>Crear usuario</h2>
+    <form data-pos th:action="@{/mod/usuarios/crear}" method="post" class="form-crear">
+        <input class="cant" type="text" name="username" required minlength="3" maxlength="50"
+               placeholder="usuario" aria-label="Nombre de usuario nuevo" autocomplete="off">
+        <input class="cant" type="password" name="password" required minlength="8"
+               placeholder="clave (8+)" aria-label="Contraseña inicial" autocomplete="new-password">
+        <select class="cant" name="rol" aria-label="Rol del usuario nuevo">
+            <option value="CAMARERO">CAMARERO</option>
+            <option value="MOD">MOD</option>
+        </select>
+        <button class="btn-agregar" type="submit">Crear</button>
+    </form>
+
+    <h2>Equipo</h2>
+    <div class="catalogo-grid" id="lista-usuarios">
+        <div class="var-card" th:each="u : ${usuarios}" th:data-uid="${u.id}" th:data-huella="${u.huella}">
+            <span class="var-nombre" th:text="${u.username}">user</span>
+            <span class="var-codigo" th:text="${u.rol}">CAMARERO</span>
+            <span class="disp-badge" th:text="${u.activo} ? 'activo' : 'DESACTIVADO'">activo</span>
+            <span class="stock-badge" th:text="'último: ' + ${u.ultimoAcceso}">último: nunca</span>
+            <span class="clave-linea">
+                <button class="btn-step btn-ver-clave" type="button"
+                        th:aria-label="'Ver huella de clave de ' + ${u.username}">👁</button>
+                <span class="clave-huella" hidden>BCrypt irreversible</span>
+            </span>
+            <form data-pos th:action="@{/mod/usuarios/{id}/renombrar(id=${u.id})}" method="post">
+                <input class="cant" type="text" name="username" th:value="${u.username}" required minlength="3"
+                       maxlength="50" th:disabled="${u.id == usuario.id}"
+                       th:aria-label="'Nuevo nombre para ' + ${u.username}">
+                <button class="btn-agregar" type="submit" th:disabled="${u.id == usuario.id}">Renombrar</button>
+            </form>
+            <form data-pos th:action="@{/mod/usuarios/{id}/reset(id=${u.id})}" method="post">
+                <input class="cant" type="password" name="password" minlength="8" required
+                       placeholder="Nueva clave" th:aria-label="'Nueva contraseña para ' + ${u.username}"
+                       autocomplete="new-password">
+                <button class="btn-agregar" type="submit">Resetear</button>
+            </form>
+            <form data-pos th:action="@{/mod/usuarios/{id}/toggle(id=${u.id})}" method="post">
+                <button class="btn-mesa" type="submit"
+                        th:classappend="${u.activo} ? 'btn-anular' : ''"
+                        th:text="${u.activo} ? 'Desactivar' : 'Activar'">Desactivar</button>
+            </form>
+        </div>
+    </div>
+</main>
+
+<script th:src="@{/js/app.js}"></script>
+<script>
+    function texto(tag, className, value) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        element.textContent = value;
+        return element;
+    }
+
+    function formulario(url) {
+        const form = document.createElement('form');
+        form.dataset.pos = '';
+        form.action = url;
+        form.method = 'post';
+        return form;
+    }
+
+    function renderUsuario(usuario) {
+        const card = document.createElement('div');
+        card.className = 'var-card';
+        card.dataset.uid = String(usuario.id);
+        card.dataset.huella = usuario.huella;
+        const propio = Number(usuario.id) === Number(document.body.dataset.modId);
+        card.append(
+            texto('span', 'var-nombre', usuario.username),
+            texto('span', 'var-codigo', usuario.rol),
+            texto('span', 'disp-badge', usuario.activo ? 'activo' : 'DESACTIVADO'),
+            texto('span', 'stock-badge', 'último: ' + usuario.ultimoAcceso)
+        );
+
+        const clave = document.createElement('span');
+        clave.className = 'clave-linea';
+        const verClave = texto('button', 'btn-step btn-ver-clave', '👁');
+        verClave.type = 'button';
+        verClave.setAttribute('aria-label', 'Ver huella de clave de ' + usuario.username);
+        clave.append(verClave, texto('span', 'clave-huella', 'BCrypt irreversible'));
+        clave.querySelector('.clave-huella').hidden = true;
+
+        const rename = formulario('/mod/usuarios/' + encodeURIComponent(usuario.id) + '/renombrar');
+        const username = document.createElement('input');
+        username.className = 'cant';
+        username.type = 'text';
+        username.name = 'username';
+        username.value = usuario.username;
+        username.minLength = 3;
+        username.maxLength = 50;
+        username.required = true;
+        username.disabled = propio;
+        username.setAttribute('aria-label', 'Nuevo nombre para ' + usuario.username);
+        const renameButton = texto('button', 'btn-agregar', 'Renombrar');
+        renameButton.type = 'submit';
+        renameButton.disabled = propio;
+        rename.append(username, renameButton);
+
+        const reset = formulario('/mod/usuarios/' + encodeURIComponent(usuario.id) + '/reset');
+        const password = document.createElement('input');
+        password.className = 'cant';
+        password.type = 'password';
+        password.name = 'password';
+        password.minLength = 8;
+        password.required = true;
+        password.placeholder = 'Nueva clave';
+        password.autocomplete = 'new-password';
+        password.setAttribute('aria-label', 'Nueva contraseña para ' + usuario.username);
+        const resetButton = texto('button', 'btn-agregar', 'Resetear');
+        resetButton.type = 'submit';
+        reset.append(password, resetButton);
+
+        const toggle = formulario('/mod/usuarios/' + encodeURIComponent(usuario.id) + '/toggle');
+        const toggleButton = texto('button', 'btn-mesa' + (usuario.activo ? ' btn-anular' : ''),
+            usuario.activo ? 'Desactivar' : 'Activar');
+        toggleButton.type = 'submit';
+        toggle.append(toggleButton);
+        card.append(clave, rename, reset, toggle);
+        return card;
+    }
+
+    document.addEventListener('click', event => {
+        if (!(event.target instanceof Element)) return;
+        const button = event.target.closest('.btn-ver-clave');
+        if (!button) return;
+        const card = button.closest('.var-card');
+        const huella = card.querySelector('.clave-huella');
+        huella.hidden = !huella.hidden;
+        huella.textContent = huella.hidden ? 'BCrypt irreversible' : card.dataset.huella;
+        button.textContent = huella.hidden ? '👁' : '🙈';
+    });
+
+    window.posTrasAccion = (_result, form) => {
+        const password = form?.querySelector('input[type="password"]');
+        if (password) password.value = '';
+        fetch('/mod/usuarios/vista')
+            .then(response => response.ok ? response.json() : [])
+            .then(usuarios => {
+                document.getElementById('lista-usuarios').replaceChildren(...usuarios.map(renderUsuario));
+            });
+    };
+</script>
+</body>
+</html>

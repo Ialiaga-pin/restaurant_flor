@@ -11,6 +11,8 @@
            th:attr="aria-current=${pagina == 'inventario'} ? 'page'">📦 Inventario</a>
         <a class="nav-link" th:if="${usuario.rol == 'MOD'}" th:href="@{/mod/cierre}"
            th:attr="aria-current=${pagina == 'cierre'} ? 'page'">🌙 Cierre</a>
+        <a class="nav-link" th:if="${usuario.rol == 'MOD'}" th:href="@{/mod/usuarios}"
+           th:attr="aria-current=${pagina == 'usuarios'} ? 'page'">👥 Usuarios</a>
     </nav>
     <span class="nav-user" th:text="${usuario.username}">user</span>
     <form th:action="@{/logout}" method="post">
