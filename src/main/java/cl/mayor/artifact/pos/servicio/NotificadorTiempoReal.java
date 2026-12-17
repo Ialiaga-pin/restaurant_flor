@@ -4,6 +4,8 @@ import cl.mayor.artifact.pos.web.dto.MesaVista;
 import cl.mayor.artifact.pos.web.dto.OrdenVista;
 import cl.mayor.artifact.pos.web.dto.StockVista;
 import cl.mayor.artifact.pos.web.tiempo.MesaEvento;
+import cl.mayor.artifact.pos.web.tiempo.EventoSolicitud;
+import cl.mayor.artifact.pos.web.dto.SolicitudVista;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
@@ -30,5 +32,13 @@ public class NotificadorTiempoReal {
 
     public void cierre() {
         broker.convertAndSend("/tema/sistema", (Object) java.util.Map.of("tipo", "CIERRE"));
+    }
+
+    public void solicitudNueva(SolicitudVista vista) {
+        broker.convertAndSend("/tema/solicitudes", (Object) new EventoSolicitud("NUEVA", vista));
+    }
+
+    public void solicitudResuelta(SolicitudVista vista) {
+        broker.convertAndSend("/tema/solicitudes", (Object) new EventoSolicitud("RESUELTA", vista));
     }
 }

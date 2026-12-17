@@ -44,7 +44,7 @@ document.addEventListener('submit', async event => {
             location.assign('/camarero/ordenes/' + result.ordenId);
             return;
         }
-        if (window.posTrasAccion) window.posTrasAccion(result);
+        if (window.posTrasAccion) window.posTrasAccion(result, form);
     } catch (error) {
         mostrarError('Error inesperado');
     }

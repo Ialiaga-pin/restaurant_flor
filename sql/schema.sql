@@ -80,22 +80,22 @@ CREATE TABLE detalle_orden (
 );
 
 -- 7) SOLICITUDES DE CAMBIO DE PRECIO
+
+
 CREATE TABLE solicitudes_cambio_precio (
-                                           id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                                           detalle_orden_id  BIGINT        NOT NULL REFERENCES detalle_orden(id) ON DELETE CASCADE,
-                                           camarero_id       BIGINT        NOT NULL REFERENCES usuarios(id),
-                                           precio_solicitado NUMERIC(10,2) NOT NULL CHECK (precio_solicitado >= 0),
-                                           motivo            TEXT,
-                                           estado            VARCHAR(20)   NOT NULL DEFAULT 'PENDIENTE'
+                                           id                          BIGSERIAL PRIMARY KEY,
+                                           detalle_orden_id            BIGINT NOT NULL REFERENCES detalle_orden(id) ON DELETE CASCADE,
+                                           precio_nuevo                NUMERIC(10,2) NOT NULL CHECK (precio_nuevo > 0),
+                                           motivo                      VARCHAR(200),
+                                           estado                      VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE'
                                                CHECK (estado IN ('PENDIENTE','APROBADA','RECHAZADA')),
-                                           mod_aprobador_id  BIGINT REFERENCES usuarios(id),
-                                           fecha_solicitud   TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
-                                           fecha_resolucion  TIMESTAMPTZ,
-                                           CHECK (
-                                               (estado = 'PENDIENTE' AND mod_aprobador_id IS NULL AND fecha_resolucion IS NULL)
-                                                   OR (estado IN ('APROBADA','RECHAZADA') AND mod_aprobador_id IS NOT NULL AND fecha_resolucion IS NOT NULL)
-                                               )
+                                           solicitada_por_usuario_id   BIGINT REFERENCES usuarios(id),
+                                           resuelta_por_usuario_id     BIGINT REFERENCES usuarios(id),
+                                           fecha_solicitud             TIMESTAMPTZ NOT NULL DEFAULT now(),
+                                           fecha_resolucion            TIMESTAMPTZ
 );
+
+CREATE INDEX idx_solicitudes_estado ON solicitudes_cambio_precio (estado, fecha_solicitud);
 -- solo UNA solicitud pendiente por línea de orden
 CREATE UNIQUE INDEX uq_solicitud_pendiente
     ON solicitudes_cambio_precio (detalle_orden_id) WHERE estado = 'PENDIENTE';

@@ -1,0 +1,146 @@
+package cl.mayor.artifact.pos.servicio;
+
+import cl.mayor.artifact.pos.dominio.*;
+import cl.mayor.artifact.pos.repositorio.*;
+import cl.mayor.artifact.pos.web.dto.SolicitudVista;
+import cl.mayor.artifact.pos.web.tiempo.EventoSolicitud;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+public class SolicitudService {
+    private static final Logger log = LoggerFactory.getLogger(SolicitudService.class);
+
+    private final SolicitudCambioPrecioRepository solicitudes;
+    private final DetalleOrdenRepository detalles;
+    private final OrdenRepository ordenes;
+    private final NotificadorTiempoReal notificador;
+    private final OrdenService ordenService;
+
+    public SolicitudService(SolicitudCambioPrecioRepository solicitudes,
+                            DetalleOrdenRepository detalles,
+                            OrdenRepository ordenes,
+                            NotificadorTiempoReal notificador,
+                            OrdenService ordenService) {
+        this.solicitudes = solicitudes;
+        this.detalles = detalles;
+        this.ordenes = ordenes;
+        this.notificador = notificador;
+        this.ordenService = ordenService;
+    }
+
+    private SolicitudVista vistaDe(SolicitudCambioPrecio solicitud) {
+        DetalleOrden detalle = solicitud.getDetalle();
+        return new SolicitudVista(solicitud.getId(), detalle.getOrden().getId(),
+                detalle.getOrden().getMesa().getNumero(), detalle.getVariante().getNombreVariante(),
+                detalle.getPrecioUnitario(), solicitud.getPrecioNuevo(), solicitud.getMotivo(),
+                solicitud.getSolicitadaPor().getUsername(), solicitud.getEstado().name());
+    }
+
+    @Transactional
+    public void crear(Long ordenId, Long detalleId, BigDecimal precioNuevo, String motivo,
+                      Usuario usuario, boolean esMod) {
+        if (precioNuevo == null || precioNuevo.signum() <= 0) {
+            throw new IllegalArgumentException("El precio especial debe ser mayor a 0");
+        }
+        try {
+            precioNuevo = precioNuevo.setScale(2, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException e) {
+            throw new IllegalArgumentException("El precio admite hasta 2 decimales");
+        }
+
+        DetalleOrden detalle = detalles.findByIdForUpdate(detalleId)
+                .orElseThrow(() -> new IllegalArgumentException("Línea inexistente"));
+        if (!detalle.getOrden().getId().equals(ordenId)) {
+            throw new IllegalArgumentException("La línea no pertenece a esta orden");
+        }
+        Orden orden = detalle.getOrden();
+        if (orden.getEstado() != OrdenEstado.ABIERTA) {
+            throw new IllegalStateException("La orden ya está cerrada");
+        }
+        if (!esMod && !orden.getCamarero().getId().equals(usuario.getId())) {
+            throw new IllegalStateException("No puedes pedir precios en una orden ajena");
+        }
+        if (solicitudes.existePorDetalleYEstado(detalleId, SolicitudEstado.PENDIENTE)) {
+            throw new IllegalStateException("Ya hay una solicitud pendiente para esta línea");
+        }
+
+        String textoMotivo = motivo == null ? null : motivo.trim();
+        if (textoMotivo != null && textoMotivo.length() > 200) {
+            throw new IllegalArgumentException("El motivo no puede superar 200 caracteres");
+        }
+        if (textoMotivo != null && textoMotivo.isBlank()) textoMotivo = null;
+
+        SolicitudCambioPrecio solicitud = new SolicitudCambioPrecio();
+        solicitud.setDetalle(detalle);
+        solicitud.setPrecioNuevo(precioNuevo);
+        solicitud.setMotivo(textoMotivo);
+        solicitud.setSolicitadaPor(usuario);
+        SolicitudCambioPrecio guardada = solicitudes.save(solicitud);
+        SolicitudVista vista = vistaDe(guardada);
+        log.info("[PRECIO] solicitud id={} orden={} linea={} nuevo={} por={}",
+                guardada.getId(), ordenId, detalle.getVariante().getNombreVariante(),
+                precioNuevo, usuario.getUsername());
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                notificador.solicitudNueva(vista);
+            }
+        });
+    }
+
+    @Transactional(readOnly = true)
+    public List<SolicitudVista> pendientes() {
+        List<SolicitudVista> vistas = new ArrayList<>();
+        for (SolicitudCambioPrecio solicitud : solicitudes.findByEstadoOrderByFechaSolicitudAsc(SolicitudEstado.PENDIENTE)) {
+            vistas.add(vistaDe(solicitud));
+        }
+        return vistas;
+    }
+
+    @Transactional
+    public void resolver(Long solicitudId, Usuario mod, boolean aprobar) {
+        SolicitudCambioPrecio solicitud = solicitudes.findByIdForUpdate(solicitudId)
+                .orElseThrow(() -> new IllegalArgumentException("Solicitud inexistente"));
+        if (solicitud.getEstado() != SolicitudEstado.PENDIENTE) {
+            throw new IllegalStateException("La solicitud ya fue resuelta");
+        }
+
+        DetalleOrden detalle = solicitud.getDetalle();
+        Orden orden = detalle.getOrden();
+        if (aprobar && orden.getEstado() != OrdenEstado.ABIERTA) {
+            throw new IllegalStateException("No puedes aprobar el cambio: la orden ya está cerrada");
+        }
+
+        solicitud.setEstado(aprobar ? SolicitudEstado.APROBADA : SolicitudEstado.RECHAZADA);
+        solicitud.setResueltaPor(mod);
+        solicitud.setFechaResolucion(OffsetDateTime.now());
+        if (aprobar) {
+            detalle.setPrecioUnitario(solicitud.getPrecioNuevo());
+            detalle.setSubtotal(solicitud.getPrecioNuevo().multiply(BigDecimal.valueOf(detalle.getCantidad())));
+            detalles.save(detalle);
+            orden.setTotal(detalles.totalDe(orden.getId()));
+        }
+
+        SolicitudVista vista = vistaDe(solicitud);
+        Long ordenId = orden.getId();
+        log.info("[PRECIO] resolver id={} aprobada={} por={}", solicitudId, aprobar, mod.getUsername());
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                notificador.solicitudResuelta(vista);
+                if (aprobar) notificador.ordenCambio(ordenService.vistaOrden(ordenId));
+            }
+        });
+    }
+}

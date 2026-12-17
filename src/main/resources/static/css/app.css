@@ -161,6 +161,15 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .app-titulo { font-size: 1.05rem; font-weight: 600; }
 .linea { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; }
 .linea-ctrl { display: flex; align-items: center; gap: 6px; }
+.linea-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.precio-special summary { cursor: pointer; padding: 6px 10px; border-radius: 8px; background: #334155; list-style: none; }
+.precio-special form { display: flex; gap: 6px; padding: 8px 0; flex-wrap: wrap; }
+.precio-special input[type="number"] { width: 110px; }
+.motivo { flex: 1; min-width: 120px; }
+.toast-zone { position: fixed; inset: auto 12px 12px auto; display: flex; flex-direction: column; gap: 10px; z-index: 50; }
+.toast { background: var(--tarjeta); border: 2px solid var(--primario); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; max-width: 320px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.toast em { color: var(--muted); font-size: .8rem; }
+.toast-acciones { display: flex; gap: 8px; }
 .linea-cant { min-width: 2ch; text-align: center; font-weight: 700; }
 .btn-step, .btn-quitar { min-width: 44px; min-height: 44px; border: none; border-radius: 10px; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
 .btn-step { background: #334155; color: var(--texto); }

@@ -16,6 +16,80 @@
     <form th:action="@{/logout}" method="post">
         <button class="btn-salir" type="submit">Salir</button>
     </form>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+    <div th:if="${usuario.rol == 'MOD'}" id="solicitudes-toast" class="toast-zone" aria-live="assertive"></div>
+    <script th:if="${usuario.rol == 'MOD'}">
+        function toastSolicitud(s) {
+            const existente = [...document.querySelectorAll('.toast')]
+                .some(toast => toast.dataset.sol === String(s.id));
+            if (existente) return;
+
+            const zone = document.getElementById('solicitudes-toast');
+            if (!zone) return;
+            const card = document.createElement('article');
+            card.className = 'toast';
+            card.dataset.sol = String(s.id);
+
+            const title = document.createElement('strong');
+            title.textContent = `💲 Mesa ${s.mesaNumero} · ${s.lineaNombre}`;
+            const prices = document.createElement('span');
+            prices.textContent = `$${s.precioActual} → $${s.precioNuevo}`;
+            const detail = document.createElement('em');
+            detail.textContent = `${s.motivo || 'sin motivo'} · pide ${s.solicitante}`;
+
+            const actions = document.createElement('div');
+            actions.className = 'toast-acciones';
+            const approveForm = document.createElement('form');
+            approveForm.dataset.pos = '';
+            approveForm.action = `/mod/solicitudes/${encodeURIComponent(s.id)}/aprobar`;
+            approveForm.method = 'post';
+            const approve = document.createElement('button');
+            approve.className = 'btn-mesa';
+            approve.type = 'submit';
+            approve.textContent = 'Aprobar';
+            approveForm.append(approve);
+
+            const rejectForm = document.createElement('form');
+            rejectForm.dataset.pos = '';
+            rejectForm.action = `/mod/solicitudes/${encodeURIComponent(s.id)}/rechazar`;
+            rejectForm.method = 'post';
+            const reject = document.createElement('button');
+            reject.className = 'btn-mesa btn-anular';
+            reject.type = 'submit';
+            reject.textContent = 'Rechazar';
+            rejectForm.append(reject);
+
+            actions.append(approveForm, rejectForm);
+            card.append(title, prices, detail, actions);
+            zone.append(card);
+        }
+
+        function quitarToast(id) {
+            document.querySelectorAll('.toast').forEach(toast => {
+                if (toast.dataset.sol === String(id)) toast.remove();
+            });
+        }
+
+        function conectarSolicitudes() {
+            const stomp = Stomp.over(new SockJS('/ws'));
+            stomp.debug = () => {};
+            stomp.connect({}, () => {
+                fetch('/mod/solicitudes/pendientes')
+                    .then(response => response.ok ? response.json() : [])
+                    .then(list => list.forEach(toastSolicitud));
+                stomp.subscribe('/tema/solicitudes', message => {
+                    const evento = JSON.parse(message.body);
+                    if (evento.tipo === 'NUEVA') toastSolicitud(evento.solicitud);
+                    else if (evento.tipo === 'RESUELTA') quitarToast(evento.solicitud.id);
+                });
+                stomp.subscribe('/tema/sistema', message => {
+                    if (JSON.parse(message.body).tipo === 'CIERRE') location.reload();
+                });
+            }, () => setTimeout(conectarSolicitudes, 3000));
+        }
+        conectarSolicitudes();
+    </script>
 </header>
 </body>
 </html>

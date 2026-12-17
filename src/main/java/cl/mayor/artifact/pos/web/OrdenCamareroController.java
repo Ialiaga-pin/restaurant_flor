@@ -3,6 +3,7 @@ package cl.mayor.artifact.pos.web;
 import cl.mayor.artifact.pos.dominio.Usuario;
 import cl.mayor.artifact.pos.repositorio.UsuarioRepository;
 import cl.mayor.artifact.pos.servicio.OrdenService;
+import cl.mayor.artifact.pos.servicio.SolicitudService;
 import cl.mayor.artifact.pos.web.dto.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -16,10 +17,12 @@ import java.util.List;
 public class OrdenCamareroController {
     private final UsuarioRepository usuarios;
     private final OrdenService servicio;
+    private final SolicitudService solicitudService;
 
-    public OrdenCamareroController(UsuarioRepository usuarios, OrdenService servicio) {
+    public OrdenCamareroController(UsuarioRepository usuarios, OrdenService servicio, SolicitudService solicitudService) {
         this.usuarios = usuarios;
         this.servicio = servicio;
+        this.solicitudService = solicitudService;
     }
 
     private Usuario actual(Authentication auth) {
@@ -70,5 +73,15 @@ public class OrdenCamareroController {
     @ResponseBody
     public ResponseEntity<ResultadoOrden> quitar(@PathVariable Long id, @PathVariable Long detalleId, Authentication auth) {
         return ResponseEntity.ok(servicio.quitar(id, detalleId, actual(auth), esMod(auth)));
+    }
+
+    @PostMapping("/ordenes/{id}/solicitudes")
+    @ResponseBody
+    public ResponseEntity<Void> pedirPrecio(@PathVariable Long id, @RequestParam Long detalleId,
+                                            @RequestParam java.math.BigDecimal precioNuevo,
+                                            @RequestParam(required = false) String motivo,
+                                            Authentication auth) {
+        solicitudService.crear(id, detalleId, precioNuevo, motivo, actual(auth), esMod(auth));
+        return ResponseEntity.ok().build();
     }
 }
