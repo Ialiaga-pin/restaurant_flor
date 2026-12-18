@@ -1,65 +1,97 @@
 package cl.mayor.artifact.pos.servicio;
 
 import cl.mayor.artifact.pos.web.dto.CierreVista;
+import cl.mayor.artifact.pos.web.dto.LineaCierreVista;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.mail.javamail.MimeMessageHelper;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
-import jakarta.mail.internet.MimeMessage;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class MailService {
     private static final Logger log = LoggerFactory.getLogger(MailService.class);
-    private final JavaMailSender sender;
+    private static final URI BREVO_SEND_URI = URI.create("https://api.brevo.com/v3/smtp/email");
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
+
+    private final ObjectMapper objectMapper;
+    private final String apiKey;
     private final String destino;
     private final String remitente;
-    private final String host;
-    private final boolean claveConfigurada;
 
-    public MailService(ObjectProvider<JavaMailSender> sender,
+    public MailService(@Value("${pos.mail.api-key:}") String apiKey,
                        @Value("${pos.mail.destino:}") String destino,
-                       @Value("${spring.mail.username:}") String remitente,
-                       @Value("${spring.mail.host:}") String host,
-                       @Value("${spring.mail.password:}") String clave) {
-        this.sender = sender.getIfAvailable();
+                       @Value("${pos.mail.from:}") String remitente) {
+        this.objectMapper = new ObjectMapper();
+        this.apiKey = apiKey;
         this.destino = destino;
         this.remitente = remitente;
-        this.host = host;
-        this.claveConfigurada = clave != null && !clave.isBlank();
     }
 
     public boolean enviarCierre(CierreVista cierre, byte[] csv, boolean prueba) {
-        if (sender == null || destino == null || destino.isBlank() || host.isBlank()
-                || remitente.isBlank() || !claveConfigurada) {
-            log.info("[CIERRE] mail no configurado; se omite envío (descarga manual disponible)");
+        if (apiKey.isBlank() || destino.isBlank() || remitente.isBlank()) {
+            log.warn("[CIERRE] Brevo API no configurada (requiere BREVO_API_KEY, MAIL_FROM y MAIL_DESTINO); se omite envío");
             return false;
         }
+
         try {
-            MimeMessage mensaje = sender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mensaje, true, StandardCharsets.UTF_8.name());
-            helper.setTo(destino);
-            helper.setFrom(remitente);
-            helper.setSubject((prueba ? "[PRUEBA] " : "") + "Cierre de día " + cierre.getFecha());
-            StringBuilder texto = new StringBuilder("Total ventas: ").append(cierre.getTotalVentas())
-                    .append("\nÓrdenes: ").append(cierre.getTotalOrdenes()).append("\n\n");
-            if (prueba) texto.insert(0, "Este es un correo de prueba. No se cerró el día ni se modificaron órdenes.\n\n");
-            cierre.getLineas().forEach(linea -> texto.append(linea.getCantidad()).append(" x ")
-                    .append(linea.getNombre()).append(" = ").append(linea.getIngresos()).append('\n'));
-            helper.setText(texto.toString());
-            helper.addAttachment("cierre_" + cierre.getFecha() + ".csv",
-                    new ByteArrayResource(csv), "text/csv; charset=UTF-8");
-            sender.send(mensaje);
-            log.info("[CIERRE] mail {} enviado a {}", prueba ? "de prueba" : "de cierre", destino);
-            return true;
+            String asunto = (prueba ? "[PRUEBA] " : "") + "Cierre de día " + cierre.getFecha();
+            HttpRequest request = HttpRequest.newBuilder(BREVO_SEND_URI)
+                    .timeout(Duration.ofSeconds(20))
+                    .header("api-key", apiKey)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(
+                            construirMensaje(cierre, csv, prueba, asunto)), StandardCharsets.UTF_8))
+                    .build();
+
+            HttpResponse<Void> response = HTTP.send(request, HttpResponse.BodyHandlers.discarding());
+            if (response.statusCode() >= 200 && response.statusCode() < 300) {
+                log.info("[CIERRE] correo {} enviado vía Brevo API a {}", prueba ? "de prueba" : "de cierre", destino);
+                return true;
+            }
+            log.warn("[CIERRE] Brevo API rechazó el correo (HTTP {})", response.statusCode());
+            return false;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.warn("[CIERRE] envío por Brevo API interrumpido");
+            return false;
         } catch (Exception e) {
-            log.warn("[CIERRE] fallo envío mail (no bloquea cierre): {}", e.getMessage());
+            log.warn("[CIERRE] fallo envío por Brevo API (no bloquea cierre): {}", e.getMessage());
             return false;
         }
+    }
+
+    private Map<String, Object> construirMensaje(CierreVista cierre, byte[] csv, boolean prueba, String asunto) {
+        StringBuilder texto = new StringBuilder("Total ventas: ").append(cierre.getTotalVentas())
+                .append("\nÓrdenes: ").append(cierre.getTotalOrdenes()).append("\n\n");
+        if (prueba) texto.insert(0, "Este es un correo de prueba. No se cerró el día ni se modificaron órdenes.\n\n");
+        for (LineaCierreVista linea : cierre.getLineas()) {
+            texto.append(linea.getCantidad()).append(" x ").append(linea.getNombre())
+                    .append(" = ").append(linea.getIngresos()).append('\n');
+        }
+
+        Map<String, Object> sender = Map.of("email", remitente, "name", "Restaurante POS");
+        Map<String, Object> recipient = Map.of("email", destino);
+        Map<String, Object> attachment = Map.of(
+                "name", "cierre_" + cierre.getFecha() + ".csv",
+                "content", Base64.getEncoder().encodeToString(csv));
+        return Map.of(
+                "sender", sender,
+                "to", List.of(recipient),
+                "subject", asunto,
+                "textContent", texto.toString(),
+                "attachment", List.of(attachment));
     }
 }

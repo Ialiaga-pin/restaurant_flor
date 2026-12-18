@@ -16,6 +16,8 @@ spring:
   thymeleaf:
     cache: ${THYMELEAF_CACHE:false}
     check-template-location: false
+  # Gmail por SMTP se conserva para una posible actualización de Render.
+  # Sistema de Gmail mediante SMTP no utilizable ahora en Render Free; queda como posible mejora.
   mail:
     host: ${MAIL_HOST:}
     port: ${MAIL_PORT:587}
@@ -30,6 +32,8 @@ spring:
       mail.smtp.writetimeout: ${MAIL_SMTP_WRITE_TIMEOUT:5000}
 pos:
   mail:
+    api-key: ${BREVO_API_KEY:}
+    from: ${MAIL_FROM:}
     destino: ${MAIL_DESTINO:}
 server:
   port: ${PORT:8080}

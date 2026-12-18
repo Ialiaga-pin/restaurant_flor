@@ -3,10 +3,15 @@
 -- pgcrypto nos permite generar hashes BCrypt reales desde SQL
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- Usuarios de PRUEBA LOCAL (cambiar antes de producción)
+-- Ejecutar con psql. Las contraseñas se solicitan sin mostrarse y no quedan escritas en este archivo.
+\prompt 'Usuario inicial MOD: ' mod_username
+\prompt -s 'Contraseña temporal MOD: ' mod_password
+\prompt 'Usuario inicial CAMARERO: ' camarero_username
+\prompt -s 'Contraseña temporal CAMARERO: ' camarero_password
+
 INSERT INTO usuarios (username, password_hash, rol, cambio_credenciales_pendiente) VALUES
-                                                        ('mod',       crypt('Mod2026!',  gen_salt('bf', 10)), 'MOD', TRUE),
-                                                        ('camarero1', crypt('Cama2026!', gen_salt('bf', 10)), 'CAMARERO', TRUE);
+                                                        (:'mod_username', crypt(:'mod_password', gen_salt('bf', 10)), 'MOD', TRUE),
+                                                        (:'camarero_username', crypt(:'camarero_password', gen_salt('bf', 10)), 'CAMARERO', TRUE);
 
 -- Catálogo base de tu restaurante
 INSERT INTO productos (nombre, categoria) VALUES
