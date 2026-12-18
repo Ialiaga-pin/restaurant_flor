@@ -62,6 +62,14 @@ public class Usuario {
         this.ultimoAcceso = ultimoAcceso;
     }
 
+    public Boolean getCambioCredencialesPendiente() {
+        return cambioCredencialesPendiente;
+    }
+
+    public void setCambioCredencialesPendiente(Boolean cambioCredencialesPendiente) {
+        this.cambioCredencialesPendiente = cambioCredencialesPendiente;
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -83,6 +91,9 @@ public class Usuario {
 
     @Column(name = "ultimo_acceso")
     private OffsetDateTime ultimoAcceso;
+
+    @Column(name = "cambio_credenciales_pendiente", nullable = false)
+    private Boolean cambioCredencialesPendiente = false;
 
     // Getters y setters: Alt+Insert
 }

@@ -58,7 +58,7 @@ public class UsuarioAdminService {
         if (normalizado.length() > 50) {
             throw new IllegalArgumentException("El usuario no puede superar 50 caracteres");
         }
-        if (repo.findByUsername(normalizado).isPresent()) {
+        if (repo.findByUsernameIgnoreCase(normalizado).isPresent()) {
             throw new IllegalStateException("El usuario ya existe");
         }
         validarClave(password);
@@ -71,6 +71,7 @@ public class UsuarioAdminService {
         nuevo.setPasswordHash(encoder.encode(password));
         nuevo.setRol(rol);
         nuevo.setActivo(true);
+        nuevo.setCambioCredencialesPendiente(true);
         nuevo.setFechaCreacion(OffsetDateTime.now());
         repo.save(nuevo);
         log.info("[USUARIOS] crear user={} rol={}", normalizado, rol);
@@ -82,6 +83,7 @@ public class UsuarioAdminService {
         Usuario usuario = repo.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario inexistente"));
         usuario.setPasswordHash(encoder.encode(password));
+        usuario.setCambioCredencialesPendiente(true);
         repo.save(usuario);
         log.info("[USUARIOS] reset clave user={}", usuario.getUsername());
     }
@@ -103,7 +105,7 @@ public class UsuarioAdminService {
         if (actual.getId().equals(modId)) {
             throw new IllegalStateException("No puedes renombrar la cuenta MOD que estás usando");
         }
-        repo.findByUsername(normalizado).ifPresent(existente -> {
+        repo.findByUsernameIgnoreCase(normalizado).ifPresent(existente -> {
             if (!existente.getId().equals(id)) {
                 throw new IllegalStateException("El usuario ya existe");
             }

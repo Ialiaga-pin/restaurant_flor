@@ -7,6 +7,7 @@ CREATE TABLE usuarios (
                           password_hash  VARCHAR(255) NOT NULL,              -- BCrypt, nunca texto plano
                           rol            VARCHAR(20)  NOT NULL CHECK (rol IN ('CAMARERO','MOD')),
                           activo         BOOLEAN      NOT NULL DEFAULT TRUE, -- soft delete
+                          cambio_credenciales_pendiente BOOLEAN NOT NULL DEFAULT FALSE,
                           fecha_creacion TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
                           ultimo_acceso  TIMESTAMPTZ
 );

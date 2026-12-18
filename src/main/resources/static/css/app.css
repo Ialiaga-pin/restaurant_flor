@@ -55,6 +55,23 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .login-msg { margin-top: 14px; text-align: center; font-size: .9rem; }
 .login-msg.error { color: var(--error); }
 .login-msg.ok { color: var(--primario); }
+.perfil-main { padding: 20px 16px; }
+.perfil-card { width: 100%; max-width: 560px; margin: 0 auto; padding: 22px; background: var(--tarjeta); border-radius: 16px; }
+.perfil-card h1 { font-size: 1.4rem; }
+.perfil-intro { margin: 6px 0 18px; color: #94a3b8; }
+.perfil-aviso, .perfil-exito, .perfil-error { margin: 12px 0; padding: 12px; border-radius: 10px; }
+.perfil-aviso { background: #713f12; color: #fef3c7; }
+.perfil-exito { background: #14532d; color: #dcfce7; }
+.perfil-error { background: #7f1d1d; color: #fecaca; }
+.perfil-datos { display: flex; flex-wrap: wrap; gap: 18px; margin: 14px 0 20px; }
+.perfil-datos div { min-width: 130px; }
+.perfil-datos dt { color: #94a3b8; font-size: .85rem; }
+.perfil-datos dd { margin-top: 3px; font-weight: 600; }
+.perfil-form { display: flex; flex-direction: column; gap: 8px; }
+.perfil-form label { margin-top: 8px; }
+.perfil-form input { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #334155; border-radius: 10px; background: #0b1220; color: var(--texto); font-size: 16px; }
+.perfil-form small { color: #94a3b8; }
+.perfil-form .btn-primary { margin-top: 14px; }
 
 .app-body { background: var(--fondo); color: var(--texto); min-height: 100dvh; }
 .app-header {

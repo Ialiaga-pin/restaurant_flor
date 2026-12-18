@@ -18,7 +18,7 @@ public class UsuarioDetailsService implements UserDetailsService {
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        Usuario u = repo.findByUsername(username)
+        Usuario u = repo.findByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario inexistente"));
 
         if (!Boolean.TRUE.equals(u.getActivo())) {

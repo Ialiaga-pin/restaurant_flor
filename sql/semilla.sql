@@ -4,9 +4,9 @@
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- Usuarios de PRUEBA LOCAL (cambiar antes de producción)
-INSERT INTO usuarios (username, password_hash, rol) VALUES
-                                                        ('mod',       crypt('Mod2026!',  gen_salt('bf', 10)), 'MOD'),
-                                                        ('camarero1', crypt('Cama2026!', gen_salt('bf', 10)), 'CAMARERO');
+INSERT INTO usuarios (username, password_hash, rol, cambio_credenciales_pendiente) VALUES
+                                                        ('mod',       crypt('Mod2026!',  gen_salt('bf', 10)), 'MOD', TRUE),
+                                                        ('camarero1', crypt('Cama2026!', gen_salt('bf', 10)), 'CAMARERO', TRUE);
 
 -- Catálogo base de tu restaurante
 INSERT INTO productos (nombre, categoria) VALUES

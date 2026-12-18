@@ -2,6 +2,7 @@ package cl.mayor.artifact.pos.config;
 
 import cl.mayor.artifact.pos.repositorio.UsuarioRepository;
 import cl.mayor.artifact.pos.seguridad.UsuarioActivoFilter;
+import cl.mayor.artifact.pos.seguridad.CambioCredencialesFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -31,6 +32,13 @@ public class SecurityConfig {
                 .formLogin(form -> form
                         .loginPage("/login")
                         .loginProcessingUrl("/login")
+                        .successHandler((request, response, authentication) -> {
+                            boolean cambioPendiente = usuarios.findByUsernameIgnoreCase(authentication.getName())
+                                    .map(u -> Boolean.TRUE.equals(u.getCambioCredencialesPendiente()))
+                                    .orElse(false);
+                            String destino = cambioPendiente ? "/perfil?primerIngreso" : "/";
+                            response.sendRedirect(request.getContextPath() + destino);
+                        })
                         .permitAll())
                 .logout(logout -> logout
                         .logoutUrl("/logout")
@@ -39,6 +47,7 @@ public class SecurityConfig {
                         .deleteCookies("JSESSIONID")
                         .permitAll());
         http.addFilterBefore(new UsuarioActivoFilter(usuarios), AuthorizationFilter.class);
+        http.addFilterAfter(new CambioCredencialesFilter(usuarios), UsuarioActivoFilter.class);
         return http.build();
     }
 }
