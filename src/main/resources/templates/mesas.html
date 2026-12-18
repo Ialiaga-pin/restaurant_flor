@@ -12,7 +12,7 @@
 <body class="app-body">
 <a class="sr-only sr-focus" href="#contenido">Saltar al contenido</a>
 <div th:replace="~{fragments/nav :: nav(${usuario}, 'mesas')}"></div>
-<h1 class="sr-only">Mesas del restaurante</h1>
+<h1 class="page-title">Mesas</h1>
 
 <p class="banner error" role="alert" th:if="${error}" th:text="${error}"></p>
 
@@ -24,22 +24,24 @@
         <span class="mesa-estado" th:text="${m.estado}">LIBRE</span>
         <span class="mesa-atiende" th:if="${m.atiende != null}" th:text="'👤 ' + ${m.atiende}"></span>
 
-        <form th:if="${m.estado == 'LIBRE'}" data-pos data-goto="orden"
+        <form th:if="${m.estado == 'LIBRE'}" data-pos data-pending="Abriendo mesa…" data-success="Mesa abierta. Ya puedes agregar productos a la orden." data-goto="orden"
               th:action="@{/camarero/mesas/{id}/ocupar(id=${m.id})}" method="post">
-            <button class="btn-mesa" type="submit">Ordenar</button>
+            <button class="btn-mesa" type="submit" th:attr="aria-label=${'Abrir una orden para la mesa ' + m.numero}">Abrir orden</button>
         </form>
 
         <a class="btn-mesa btn-ver" th:if="${m.ordenAbiertaId != null and (m.mia or esMod)}"
            th:href="@{/camarero/ordenes/{id}(id=${m.ordenAbiertaId})}">Ver orden</a>
 
-        <form th:if="${m.ordenAbiertaId != null and (m.mia or esMod)}" data-pos
+        <form th:if="${m.ordenAbiertaId != null and (m.mia or esMod)}" data-pos data-pending="Cobrando…"
+              th:attr="data-confirm=${'Se cerrará la cuenta de la mesa ' + m.numero + ' y quedará disponible para otra orden. ¿Confirmas el cobro?'}"
               th:action="@{/camarero/ordenes/{id}/finalizar(id=${m.ordenAbiertaId})}" method="post">
-            <button class="btn-mesa btn-cobrar" type="submit">Cobrar</button>
+            <button class="btn-mesa btn-cobrar" type="submit" th:attr="aria-label=${'Cobrar y cerrar la cuenta de la mesa ' + m.numero}">Cobrar y liberar mesa</button>
         </form>
 
-        <form th:if="${esMod and m.ordenAbiertaId != null}" data-pos
+        <form th:if="${esMod and m.ordenAbiertaId != null}" data-pos data-pending="Anulando…"
+              th:attr="data-confirm=${'Se anulará la orden abierta de la mesa ' + m.numero + '. La mesa quedará disponible. ¿Continuar?'}"
               th:action="@{/camarero/ordenes/{id}/anular(id=${m.ordenAbiertaId})}" method="post">
-            <button class="btn-mesa btn-anular" type="submit">Anular</button>
+            <button class="btn-mesa btn-anular" type="submit" th:attr="aria-label=${'Anular la orden de la mesa ' + m.numero}">Anular orden</button>
         </form>
     </div>
 </main>
@@ -51,6 +53,15 @@
     function actionForm(url, label, buttonClass, gotoOrden = false) {
         const form = document.createElement('form');
         form.dataset.pos = '';
+        if (url.endsWith('/finalizar')) {
+            form.dataset.pending = 'Cobrando…';
+            form.dataset.confirm = 'Se cerrará la cuenta y la mesa quedará disponible para otra orden. ¿Confirmas el cobro?';
+        } else if (url.endsWith('/anular')) {
+            form.dataset.pending = 'Anulando…';
+            form.dataset.confirm = 'Se anulará la orden abierta y la mesa quedará disponible. ¿Continuar?';
+        } else if (gotoOrden) {
+            form.dataset.pending = 'Abriendo mesa…';
+        }
         if (gotoOrden) form.dataset.goto = 'orden';
         form.action = url;
         form.method = 'post';
@@ -84,7 +95,7 @@
             card.append(atiende);
         }
         if (m.estado === 'LIBRE') {
-            card.append(actionForm('/camarero/mesas/' + m.id + '/ocupar', 'Ordenar', 'btn-mesa', true));
+            card.append(actionForm('/camarero/mesas/' + m.id + '/ocupar', 'Abrir orden', 'btn-mesa', true));
         } else if (m.ordenAbiertaId) {
             if (m.mia || esMod) {
                 const link = document.createElement('a');
@@ -92,9 +103,9 @@
                 link.href = '/camarero/ordenes/' + m.ordenAbiertaId;
                 link.textContent = 'Ver orden';
                 card.append(link);
-                card.append(actionForm('/camarero/ordenes/' + m.ordenAbiertaId + '/finalizar', 'Cobrar', 'btn-mesa btn-cobrar'));
+                card.append(actionForm('/camarero/ordenes/' + m.ordenAbiertaId + '/finalizar', 'Cobrar y liberar mesa', 'btn-mesa btn-cobrar'));
             }
-            if (esMod) card.append(actionForm('/camarero/ordenes/' + m.ordenAbiertaId + '/anular', 'Anular', 'btn-mesa btn-anular'));
+            if (esMod) card.append(actionForm('/camarero/ordenes/' + m.ordenAbiertaId + '/anular', 'Anular orden', 'btn-mesa btn-anular'));
         }
         return card;
     }

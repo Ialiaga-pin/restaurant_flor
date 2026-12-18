@@ -2,6 +2,10 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="es">
 <body>
 <header class="app-header" th:fragment="nav(usuario, pagina)">
+    <a class="brand-badge" th:href="${usuario.rol == 'MOD' ? '/mod/panel' : '/camarero/mesas'}" aria-label="Flor de Delicias Banquetería, ir al inicio">
+        <span class="brand-script">Flor de Delicias</span>
+        <span class="brand-subtitle">Banquetería</span>
+    </a>
     <nav class="nav-principal" aria-label="Navegación principal">
         <a class="nav-link" th:if="${usuario.rol == 'MOD'}" th:href="@{/mod/panel}"
            th:attr="aria-current=${pagina == 'panel'} ? 'page'">🏠 Panel</a>
@@ -20,7 +24,7 @@
     </nav>
     <span class="nav-user" th:text="${usuario.username}">user</span>
     <form th:action="@{/logout}" method="post">
-        <button class="btn-salir" type="submit">Salir</button>
+        <button class="btn-salir" type="submit">Cerrar sesión</button>
     </form>
     <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
@@ -46,24 +50,37 @@
 
             const actions = document.createElement('div');
             actions.className = 'toast-acciones';
+            const token = document.querySelector('meta[name="_csrf"]')?.content || '';
+            const csrfInput = () => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = '_csrf';
+                input.value = token;
+                return input;
+            };
+
             const approveForm = document.createElement('form');
             approveForm.dataset.pos = '';
+            approveForm.dataset.confirm = `Se actualizará el precio de ${s.lineaNombre} en la cuenta de la mesa ${s.mesaNumero} a $${s.precioNuevo}. El total de la cuenta cambiará. ¿Aprobar?`;
             approveForm.action = `/mod/solicitudes/${encodeURIComponent(s.id)}/aprobar`;
             approveForm.method = 'post';
+            approveForm.append(csrfInput());
             const approve = document.createElement('button');
             approve.className = 'btn-mesa';
             approve.type = 'submit';
-            approve.textContent = 'Aprobar';
+            approve.textContent = 'Aplicar precio';
             approveForm.append(approve);
 
             const rejectForm = document.createElement('form');
             rejectForm.dataset.pos = '';
+            rejectForm.dataset.confirm = `Se rechazará el cambio de precio solicitado para ${s.lineaNombre}. La cuenta conservará el precio actual de $${s.precioActual}. ¿Continuar?`;
             rejectForm.action = `/mod/solicitudes/${encodeURIComponent(s.id)}/rechazar`;
             rejectForm.method = 'post';
+            rejectForm.append(csrfInput());
             const reject = document.createElement('button');
             reject.className = 'btn-mesa btn-anular';
             reject.type = 'submit';
-            reject.textContent = 'Rechazar';
+            reject.textContent = 'Rechazar cambio';
             rejectForm.append(reject);
 
             actions.append(approveForm, rejectForm);

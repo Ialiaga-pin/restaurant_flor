@@ -12,7 +12,7 @@
 <body class="app-body">
 <a class="sr-only sr-focus" href="#contenido">Saltar al contenido</a>
 <div th:replace="~{fragments/nav :: nav(${usuario}, 'inventario')}"></div>
-<h1 class="sr-only">Inventario</h1>
+<h1 class="page-title">Inventario</h1>
 
 <p class="banner error" role="alert" th:if="${error}" th:text="${error}"></p>
 
@@ -27,7 +27,7 @@
                        th:name="'stock_' + ${v.id}" th:value="${v.stockInicial}"
                        th:aria-label="'Stock de apertura para ' + ${v.nombre}">
             </div>
-            <button class="btn-mesa" type="submit">Fijar stock del día</button>
+            <button class="btn-mesa" type="submit">Guardar stock de apertura</button>
         </form>
     </section>
 
@@ -42,10 +42,11 @@
                 <form data-pos th:action="@{/mod/inventario/{id}/ajustar(id=${v.id})}" method="post">
                     <input class="cant" type="number" min="0" name="nuevo" th:value="${v.stockActual}"
                            th:aria-label="'Nuevo stock de ' + ${v.nombre}">
-                    <button class="btn-agregar" type="submit">Ajustar</button>
+                    <button class="btn-agregar" type="submit" th:attr="aria-label=${'Guardar nuevo stock de ' + v.nombre}">Guardar stock</button>
                 </form>
-                <form data-pos th:action="@{/mod/inventario/{id}/disponible(id=${v.id})}" method="post">
-                    <button class="btn-mesa btn-anular" type="submit"
+                <form data-pos th:attr="data-confirm=${(v.disponible ? 'Se dejará de ofrecer ' + v.nombre + ' en las nuevas órdenes. ¿Desactivarlo?' : 'Se volverá a ofrecer ' + v.nombre + ' en las nuevas órdenes. ¿Activarlo?')}"
+                      th:action="@{/mod/inventario/{id}/disponible(id=${v.id})}" method="post">
+                    <button class="btn-mesa" th:classappend="${v.disponible} ? 'btn-anular' : ''" type="submit"
                             th:text="${v.disponible} ? 'Desactivar' : 'Activar'">Desactivar</button>
                 </form>
             </div>
@@ -62,7 +63,10 @@
             const disp = zone.querySelector('.disp-badge');
             if (disp) disp.textContent = s.disponible ? 'disponible' : 'FUERA DE VENTA';
             const tog = zone.querySelector('form[action$="/disponible"] button');
-            if (tog) tog.textContent = s.disponible ? 'Desactivar' : 'Activar';
+            if (tog) {
+                tog.textContent = s.disponible ? 'Desactivar' : 'Activar';
+                tog.classList.toggle('btn-anular', s.disponible);
+            }
             const nuevo = zone.querySelector('input[name="nuevo"]');
             if (nuevo) nuevo.value = s.stock;
         });

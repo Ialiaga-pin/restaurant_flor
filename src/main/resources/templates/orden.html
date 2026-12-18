@@ -36,7 +36,9 @@
                         <button class="btn-step" type="submit" th:disabled="${orden.estado != 'ABIERTA'}"
                                 th:aria-label="${'Agregar una unidad de ' + l.nombre}">+</button>
                     </form>
-                    <form data-pos th:action="@{/camarero/ordenes/{o}/items/{d}/quitar(o=${orden.id},d=${l.id})}" method="post">
+                    <form data-pos data-pending="Quitando producto…"
+                          th:attr="data-confirm=${'Se quitarán todas las unidades de ' + l.nombre + ' de esta cuenta y volverán al stock. ¿Continuar?'}"
+                          th:action="@{/camarero/ordenes/{o}/items/{d}/quitar(o=${orden.id},d=${l.id})}" method="post">
                         <button class="btn-quitar" type="submit" th:disabled="${orden.estado != 'ABIERTA'}"
                                 th:aria-label="${'Eliminar ' + l.nombre + ' de la orden'}">🗑</button>
                     </form>
@@ -79,7 +81,7 @@
                            th:aria-label="${'Cantidad de ' + v.nombre}">
                     <button class="btn-agregar" type="submit"
                             th:disabled="${v.stock == 0 or !v.disponible or orden.estado != 'ABIERTA'}"
-                            th:aria-label="${'Agregar ' + v.nombre + ', stock ' + v.stock}">+</button>
+                            th:aria-label="${'Agregar ' + v.nombre + ' a la cuenta, stock ' + v.stock}">Agregar</button>
                 </form>
             </div>
         </div>
@@ -92,9 +94,10 @@
     const esMod = /*[[${esMod}]]*/ false;
     let ordenAbierta = /*[[${orden.estado == 'ABIERTA'}]]*/ true;
 
-    function formAccion(url, etiqueta, clase, ariaLabel) {
+    function formAccion(url, etiqueta, clase, ariaLabel, confirmacion) {
         const form = document.createElement('form');
         form.dataset.pos = '';
+        if (confirmacion) form.dataset.confirm = confirmacion;
         form.action = url;
         form.method = 'post';
         const button = document.createElement('button');
@@ -126,7 +129,8 @@
         cantidad.setAttribute('aria-label', 'cantidad');
         controls.append(cantidad);
         controls.append(formAccion(base + '/mas', '+', 'btn-step', 'Agregar una unidad de ' + linea.nombre));
-        controls.append(formAccion(base + '/quitar', '🗑', 'btn-quitar', 'Eliminar ' + linea.nombre + ' de la orden'));
+        controls.append(formAccion(base + '/quitar', '🗑', 'btn-quitar', 'Eliminar ' + linea.nombre + ' de la orden',
+            'Se quitarán todas las unidades de ' + linea.nombre + ' de esta cuenta y volverán al stock. ¿Continuar?'));
         actions.append(controls);
         if (ordenAbierta && esMod) {
             const form = document.createElement('form');
@@ -229,7 +233,8 @@
                 h('span', { class: 'stock-badge', text: 'stock ' + v.stock }));
             const input = h('input', { class: 'cant', type: 'number', name: 'cantidad', value: '1', min: '1', max: v.stock,
                 'aria-label': 'Cantidad de ' + v.nombre });
-            const button = h('button', { class: 'btn-agregar', type: 'submit', text: '+' });
+            const button = h('button', { class: 'btn-agregar', type: 'submit', text: 'Agregar',
+                'aria-label': 'Agregar ' + v.nombre + ' a la cuenta, stock ' + v.stock });
             const form = formPos('/camarero/ordenes/' + ordenId + '/items',
                 h('input', { type: 'hidden', name: 'varianteId', value: v.id }), input, button);
             const disabled = !ordenAbierta || v.stock === 0 || !v.disponible;
@@ -253,7 +258,7 @@
             const disabled = !ordenAbierta || stock.stock === 0 || !stock.disponible;
             cantidad.disabled = disabled;
             boton.disabled = disabled;
-            boton.setAttribute('aria-label', 'Agregar ' + card.querySelector('.var-nombre').textContent + ', stock ' + stock.stock);
+            boton.setAttribute('aria-label', 'Agregar ' + card.querySelector('.var-nombre').textContent + ' a la cuenta, stock ' + stock.stock);
             if (!disabled) cantidad.max = stock.stock;
         });
     }

@@ -11,11 +11,11 @@
 </head>
 <body class="app-body">
 <div th:replace="~{fragments/nav :: nav(${usuario}, 'panel')}"></div>
-<h1 class="sr-only">Panel MOD</h1>
+<h1 class="page-title">Panel de administración</h1>
 <main class="panel-menu">
     <a class="btn-mesa" th:href="@{/mod/inventario}">📦 Inventario del día</a>
     <a class="btn-mesa btn-cobrar" th:href="@{/mod/cierre}">🌙 Cierre de día</a>
-    <a class="btn-mesa btn-ver" th:href="@{/camarero/mesas}">🍽️ Supervisar mesas</a>
+    <a class="btn-mesa btn-primary" th:href="@{/camarero/mesas}">🍽️ Supervisar mesas</a>
 </main>
 <script th:src="@{/js/app.js}"></script>
 </body>

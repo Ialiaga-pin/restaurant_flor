@@ -12,7 +12,7 @@
 <body class="app-body" th:attr="data-mod-id=${usuario.id}">
 <a class="sr-only sr-focus" href="#contenido">Saltar al contenido</a>
 <div th:replace="~{fragments/nav :: nav(${usuario}, 'usuarios')}"></div>
-<h1 class="sr-only">Gestión de usuarios</h1>
+<h1 class="page-title">Equipo</h1>
 
 <main id="contenido" class="catalogo">
     <h2>Crear usuario</h2>
@@ -25,7 +25,7 @@
             <option value="CAMARERO">CAMARERO</option>
             <option value="MOD">MOD</option>
         </select>
-        <button class="btn-agregar" type="submit">Crear</button>
+        <button class="btn-agregar" type="submit">Crear usuario</button>
     </form>
 
     <h2>Equipo</h2>
@@ -46,13 +46,15 @@
                        th:aria-label="'Nuevo nombre para ' + ${u.username}">
                 <button class="btn-agregar" type="submit" th:disabled="${u.id == usuario.id}">Renombrar</button>
             </form>
-            <form data-pos th:action="@{/mod/usuarios/{id}/reset(id=${u.id})}" method="post">
+            <form data-pos th:attr="data-confirm=${'Se cambiará la contraseña de ' + u.username + '. La contraseña anterior dejará de funcionar. ¿Continuar?'}"
+                  th:action="@{/mod/usuarios/{id}/reset(id=${u.id})}" method="post">
                 <input class="cant" type="password" name="password" minlength="8" required
                        placeholder="Nueva clave" th:aria-label="'Nueva contraseña para ' + ${u.username}"
                        autocomplete="new-password">
                 <button class="btn-agregar" type="submit">Resetear</button>
             </form>
-            <form data-pos th:action="@{/mod/usuarios/{id}/toggle(id=${u.id})}" method="post">
+            <form data-pos th:attr="data-confirm=${u.activo ? 'Se desactivará el acceso de ' + u.username + '. ¿Continuar?' : 'Se reactivará el acceso de ' + u.username + '. ¿Continuar?'}"
+                  th:action="@{/mod/usuarios/{id}/toggle(id=${u.id})}" method="post">
                 <button class="btn-mesa" type="submit"
                         th:classappend="${u.activo} ? 'btn-anular' : ''"
                         th:text="${u.activo} ? 'Desactivar' : 'Activar'">Desactivar</button>

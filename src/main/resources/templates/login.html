@@ -9,7 +9,11 @@
 </head>
 <body class="login-body">
 <main class="login-card">
-    <h1 class="login-title"> Restaurante</h1>
+    <div class="brand-badge login-brand" aria-label="Flor de Delicias Banquetería">
+        <span class="brand-script">Flor de Delicias</span>
+        <span class="brand-subtitle">Banquetería</span>
+    </div>
+    <h1 class="login-title">Acceso al turno</h1>
     <p class="login-subtitle">Ingresa con tu cuenta de turno</p>
 
     <form th:action="@{/login}" method="post" class="login-form">
