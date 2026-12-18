@@ -3,6 +3,7 @@ package cl.mayor.artifact.pos.servicio;
 import cl.mayor.artifact.pos.dominio.Producto;
 import cl.mayor.artifact.pos.dominio.VarianteProducto;
 import cl.mayor.artifact.pos.repositorio.DetalleOrdenRepository;
+import cl.mayor.artifact.pos.repositorio.DetalleCierreDiaRepository;
 import cl.mayor.artifact.pos.repositorio.ProductoRepository;
 import cl.mayor.artifact.pos.repositorio.SolicitudCambioPrecioRepository;
 import cl.mayor.artifact.pos.repositorio.VarianteProductoRepository;
@@ -28,16 +29,19 @@ public class CatalogoAdminService {
     private final ProductoRepository productos;
     private final VarianteProductoRepository variantes;
     private final DetalleOrdenRepository detalles;
+    private final DetalleCierreDiaRepository detallesCierre;
     private final SolicitudCambioPrecioRepository solicitudes;
     private final OrdenService ordenService;
     private final NotificadorTiempoReal notificador;
 
     public CatalogoAdminService(ProductoRepository productos, VarianteProductoRepository variantes,
-                                DetalleOrdenRepository detalles, SolicitudCambioPrecioRepository solicitudes,
+                                DetalleOrdenRepository detalles, DetalleCierreDiaRepository detallesCierre,
+                                SolicitudCambioPrecioRepository solicitudes,
                                 OrdenService ordenService, NotificadorTiempoReal notificador) {
         this.productos = productos;
         this.variantes = variantes;
         this.detalles = detalles;
+        this.detallesCierre = detallesCierre;
         this.solicitudes = solicitudes;
         this.ordenService = ordenService;
         this.notificador = notificador;
@@ -48,10 +52,11 @@ public class CatalogoAdminService {
         List<ProductoCatalogoVista> out = new ArrayList<>();
         List<VarianteProducto> todas = variantes.findAllConProducto();
         for (Producto p : productos.findAllByOrderByNombreAsc()) {
+            if (Producto.CATEGORIA_ARCHIVO.equals(p.getNombre())) continue;
             List<VarianteAdminVista> vs = new ArrayList<>();
             for (VarianteProducto v : todas) {
                 if (!v.getProducto().getId().equals(p.getId())) continue;
-                boolean usado = detalles.existsByVarianteId(v.getId()) || solicitudes.existePorVariante(v.getId());
+                boolean usado = tieneHistorial(v.getId());
                 vs.add(new VarianteAdminVista(v.getId(), v.getCodigo(), v.getNombreVariante(), v.getPrecio(),
                         v.getStockActual(), Boolean.TRUE.equals(v.getDisponible()), usado));
             }
@@ -80,6 +85,9 @@ public class CatalogoAdminService {
         String n = limpiar(nombre, "El nombre es obligatorio");
         validarLongitud(n, 50, "La categoría admite hasta 50 caracteres");
         Producto p = productos.findById(id).orElseThrow(() -> new IllegalArgumentException("Producto inexistente"));
+        if (Producto.CATEGORIA_ARCHIVO.equals(p.getNombre())) {
+            throw new IllegalArgumentException("Los productos archivados no se pueden renombrar");
+        }
         productos.findByNombreIgnoreCase(n).ifPresent(x -> {
             if (!x.getId().equals(id)) throw new IllegalStateException("La categoría ya existe");
         });
@@ -92,16 +100,34 @@ public class CatalogoAdminService {
     @Transactional
     public void quitarCategoria(Long id) {
         Producto p = productos.findById(id).orElseThrow(() -> new IllegalArgumentException("Categoría inexistente"));
+        if (Producto.CATEGORIA_ARCHIVO.equals(p.getNombre())) {
+            throw new IllegalArgumentException("La categoría interna de historial no se puede quitar");
+        }
         List<VarianteProducto> items = variantes.findAllConProducto().stream()
                 .filter(v -> v.getProducto().getId().equals(id)).toList();
+        List<VarianteProducto> historicas = new ArrayList<>();
         for (VarianteProducto item : items) {
-            if (detalles.existsByVarianteId(item.getId()) || solicitudes.existePorVariante(item.getId())) {
-                throw new IllegalStateException("No se puede quitar la categoría porque contiene productos con historial de ventas");
+            if (tieneHistorial(item.getId())) {
+                item.setDisponible(false);
+                historicas.add(item);
+            } else {
+                variantes.delete(item);
             }
         }
-        variantes.deleteAll(items);
+        if (!historicas.isEmpty()) {
+            Producto archivo = productos.findByNombre(Producto.CATEGORIA_ARCHIVO).orElseGet(() -> {
+                Producto nuevoArchivo = new Producto();
+                nuevoArchivo.setNombre(Producto.CATEGORIA_ARCHIVO);
+                nuevoArchivo.setCategoria("Interna");
+                nuevoArchivo.setActivo(false);
+                return productos.save(nuevoArchivo);
+            });
+            historicas.forEach(item -> item.setProducto(archivo));
+            variantes.saveAll(historicas);
+        }
+        variantes.flush();
         productos.delete(p);
-        log.info("[CATALOGO] quitar categoría={}", p.getNombre());
+        log.info("[CATALOGO] quitar categoría={} archivados={}", p.getNombre(), historicas.size());
         emitir();
     }
 
@@ -153,10 +179,12 @@ public class CatalogoAdminService {
     @Transactional
     public void quitarVariante(Long id) {
         VarianteProducto v = variante(id);
-        boolean usado = detalles.existsByVarianteId(id) || solicitudes.existePorVariante(id);
+        boolean usado = tieneHistorial(id);
         if (usado) {
             v.setDisponible(false);
-            log.info("[CATALOGO] ocultar variante={} (tiene historial)", v.getCodigo());
+            v.setProducto(categoriaArchivo());
+            variantes.save(v);
+            log.info("[CATALOGO] archivar variante={} (tiene historial)", v.getCodigo());
         } else {
             variantes.delete(v);
             log.info("[CATALOGO] eliminar variante={}", v.getCodigo());
@@ -166,6 +194,22 @@ public class CatalogoAdminService {
 
     private VarianteProducto variante(Long id) {
         return variantes.findById(id).orElseThrow(() -> new IllegalArgumentException("Variante inexistente"));
+    }
+
+    private Producto categoriaArchivo() {
+        return productos.findByNombre(Producto.CATEGORIA_ARCHIVO).orElseGet(() -> {
+            Producto archivo = new Producto();
+            archivo.setNombre(Producto.CATEGORIA_ARCHIVO);
+            archivo.setCategoria("Interna");
+            archivo.setActivo(false);
+            return productos.save(archivo);
+        });
+    }
+
+    private boolean tieneHistorial(Long varianteId) {
+        return detalles.existsByVarianteId(varianteId)
+                || detallesCierre.existsByVarianteId(varianteId)
+                || solicitudes.existePorVariante(varianteId);
     }
 
     private String limpiar(String valor, String error) {

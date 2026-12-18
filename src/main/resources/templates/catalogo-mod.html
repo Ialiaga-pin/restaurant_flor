@@ -81,8 +81,8 @@
             head.append(renombrarCategoria);
             const quitarCategoria = formPos('/mod/catalogo/categorias/' + p.id + '/quitar',
                 h('button', { class: 'btn-mesa btn-anular', type: 'submit', text: 'Quitar categoría' }));
-            quitarCategoria.dataset.confirm = 'Se quitará la categoría y sus productos si no tienen historial de ventas. ¿Continuar?';
-            quitarCategoria.dataset.success = 'Categoría quitada.';
+            quitarCategoria.dataset.confirm = 'Se quitará la categoría. Los productos con historial se retirarán del menú y sus ventas se conservarán. ¿Continuar?';
+            quitarCategoria.dataset.success = 'Categoría quitada. Se conservó el historial de ventas.';
             head.append(quitarCategoria);
             section.append(head);
             if (!p.variantes.length) {
@@ -106,11 +106,11 @@
                 renombrarProducto.dataset.success = 'Nombre del producto actualizado.';
                 row.append(renombrarProducto);
                 const quitarProducto = formPos('/mod/catalogo/variantes/' + v.id + '/quitar',
-                    h('button', { class: 'btn-mesa btn-anular', type: 'submit', text: v.usado ? 'Ocultar producto' : 'Quitar producto', 'aria-label': (v.usado ? 'Ocultar ' : 'Quitar ') + v.nombre }));
+                    h('button', { class: 'btn-mesa btn-anular', type: 'submit', text: 'Quitar producto', 'aria-label': 'Quitar ' + v.nombre }));
                 quitarProducto.dataset.confirm = v.usado
-                    ? `Se ocultará ${v.nombre} del catálogo de venta. Su historial se conservará. ¿Continuar?`
+                    ? `Se quitará ${v.nombre} del catálogo de venta. Su historial se conservará. ¿Continuar?`
                     : `Se quitará ${v.nombre} del catálogo. ¿Continuar?`;
-                quitarProducto.dataset.success = v.usado ? 'Producto oculto del catálogo.' : 'Producto quitado.';
+                quitarProducto.dataset.success = v.usado ? 'Producto quitado del catálogo; se conservó el historial.' : 'Producto quitado del catálogo.';
                 section.append(row);
                 row.append(quitarProducto);
             });

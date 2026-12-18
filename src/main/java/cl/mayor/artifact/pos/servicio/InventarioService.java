@@ -1,6 +1,7 @@
 package cl.mayor.artifact.pos.servicio;
 
 import cl.mayor.artifact.pos.dominio.Usuario;
+import cl.mayor.artifact.pos.dominio.Producto;
 import cl.mayor.artifact.pos.dominio.VarianteProducto;
 import cl.mayor.artifact.pos.repositorio.VarianteProductoRepository;
 import cl.mayor.artifact.pos.web.dto.StockVista;
@@ -32,6 +33,7 @@ public class InventarioService {
     public List<VarianteInventarioVista> vista() {
         List<VarianteInventarioVista> out = new ArrayList<>();
         for (VarianteProducto v : variantes.findAllConProducto()) {
+            if (Producto.CATEGORIA_ARCHIVO.equals(v.getProducto().getNombre())) continue;
             out.add(new VarianteInventarioVista(v.getId(), v.getCodigo(), v.getNombreVariante(),
                     v.getProducto().getNombre(), v.getPrecio(), v.getStockInicial(), v.getStockActual(),
                     Boolean.TRUE.equals(v.getDisponible())));

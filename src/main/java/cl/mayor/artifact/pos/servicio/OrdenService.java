@@ -34,6 +34,7 @@ public class OrdenService {
     public List<VarianteVista> catalogo() {
         List<VarianteVista> out = new ArrayList<>();
         for (VarianteProducto v : variantes.findAllConProducto()) {
+            if (cl.mayor.artifact.pos.dominio.Producto.CATEGORIA_ARCHIVO.equals(v.getProducto().getNombre())) continue;
             out.add(new VarianteVista(v.getId(), v.getCodigo(), v.getNombreVariante(),
                     v.getProducto().getNombre(), v.getPrecio(), v.getStockActual(),
                     Boolean.TRUE.equals(v.getDisponible())));

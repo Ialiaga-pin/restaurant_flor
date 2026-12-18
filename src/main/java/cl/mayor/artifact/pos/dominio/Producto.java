@@ -6,6 +6,8 @@ import java.time.OffsetDateTime;
 @Entity
 @Table(name = "productos")
 public class Producto {
+    public static final String CATEGORIA_ARCHIVO = "__ARCHIVO_POS__";
+
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
