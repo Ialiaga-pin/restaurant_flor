@@ -3,6 +3,7 @@ package cl.mayor.artifact.pos.servicio;
 import cl.mayor.artifact.pos.web.dto.MesaVista;
 import cl.mayor.artifact.pos.web.dto.OrdenVista;
 import cl.mayor.artifact.pos.web.dto.StockVista;
+import cl.mayor.artifact.pos.web.dto.VarianteVista;
 import cl.mayor.artifact.pos.web.tiempo.MesaEvento;
 import cl.mayor.artifact.pos.web.tiempo.EventoSolicitud;
 import cl.mayor.artifact.pos.web.dto.SolicitudVista;
@@ -24,6 +25,10 @@ public class NotificadorTiempoReal {
 
     public void stockCambio(StockVista stock) {
         broker.convertAndSend("/tema/stock", stock);
+    }
+
+    public void catalogoCambio(java.util.List<VarianteVista> catalogo) {
+        broker.convertAndSend("/tema/catalogo", catalogo);
     }
 
     public void ordenCambio(OrdenVista orden) {

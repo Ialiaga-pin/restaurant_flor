@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <title>POS · Catálogo</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="app-body">
+<a class="sr-only sr-focus" href="#contenido">Saltar al contenido</a>
+<div th:replace="~{fragments/nav :: nav(${usuario}, 'catalogo')}"></div>
+<main id="contenido">
+    <section class="catalogo">
+        <h1>Catálogo</h1>
+        <p class="catalogo-ayuda">Organiza el menú por categorías y agrega productos con su código, precio y stock inicial.</p>
+        <h2>Agregar categoría</h2>
+        <form data-pos data-success="Categoría agregada." th:action="@{/mod/catalogo/categorias/crear}" method="post" class="form-crear catalogo-form">
+            <label class="catalogo-campo"><span>Nombre de categoría</span><input class="cant" type="text" name="nombre" required maxlength="50" placeholder="Ej.: Bebestibles" aria-label="Nombre de la categoría"></label>
+            <button class="btn-agregar" type="submit">Agregar categoría</button>
+        </form>
+    </section>
+    <section class="catalogo catalogo-filtros" aria-label="Buscar en el catálogo">
+        <label class="catalogo-campo"><span>Buscar categoría o producto</span><input id="catalogo-busqueda" class="cant" type="search" placeholder="Escribe un nombre o código" autocomplete="off"></label>
+        <p id="catalogo-estado" class="catalogo-estado" role="status" aria-live="polite" tabindex="-1">Cargando catálogo…</p>
+    </section>
+    <div id="catalogo-admin"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+<script th:src="@{/js/app.js}"></script>
+<script>
+    const zone = document.getElementById('catalogo-admin');
+    const estado = document.getElementById('catalogo-estado');
+    const busqueda = document.getElementById('catalogo-busqueda');
+    let actualizacionPendiente = null;
+
+    function aplicarBusqueda() {
+        const query = busqueda.value.trim().toLocaleLowerCase('es');
+        let visibles = 0;
+        zone.querySelectorAll('[data-categoria]').forEach(section => {
+            const coincide = section.dataset.busqueda.includes(query);
+            section.hidden = !coincide;
+            if (coincide) visibles++;
+        });
+        const resumen = zone.querySelector('.catalogo-resumen');
+        if (resumen) resumen.textContent = query
+            ? `${visibles} de ${zone.querySelectorAll('[data-categoria]').length} categorías coinciden`
+            : `${visibles} categorías`;
+        let sinResultados = zone.querySelector('.catalogo-sin-resultados');
+        if (query && visibles === 0) {
+            if (!sinResultados) {
+                sinResultados = h('p', { class: 'catalogo-sin-resultados', text: 'No hay categorías ni productos que coincidan con la búsqueda.' });
+                zone.append(sinResultados);
+            }
+        } else if (sinResultados) {
+            sinResultados.remove();
+        }
+    }
+
+    function renderAdmin(list) {
+        zone.replaceChildren();
+        if (!list.length) {
+            zone.append(h('p', { class: 'catalogo-vacio', text: 'Aún no hay categorías. Agrega una arriba para empezar a organizar el menú.' }));
+            return;
+        }
+        zone.append(h('p', { class: 'catalogo-resumen', text: `${list.length} categorías` }));
+        list.forEach(p => {
+            const section = h('section', { class: 'catalogo' });
+            section.dataset.categoria = String(p.id);
+            section.dataset.busqueda = (p.nombre + ' ' + p.variantes.map(v => v.nombre + ' ' + v.codigo).join(' ')).toLocaleLowerCase('es');
+            const head = h('div', { class: 'inv-row' });
+            head.append(h('h2', { class: 'catalogo-titulo', text: p.nombre }));
+            const renombrarCategoria = formPos('/mod/catalogo/categorias/' + p.id + '/renombrar',
+                h('label', { class: 'catalogo-campo' }, h('span', { text: 'Nombre de categoría' }),
+                    h('input', { class: 'cant', type: 'text', name: 'nombre', value: p.nombre, required: '', maxlength: '50', 'aria-label': 'Nuevo nombre de la categoría' })),
+                h('button', { class: 'btn-agregar', type: 'submit', text: 'Renombrar categoría' }));
+            renombrarCategoria.dataset.success = 'Categoría renombrada.';
+            head.append(renombrarCategoria);
+            const quitarCategoria = formPos('/mod/catalogo/categorias/' + p.id + '/quitar',
+                h('button', { class: 'btn-mesa btn-anular', type: 'submit', text: 'Quitar categoría' }));
+            quitarCategoria.dataset.confirm = 'Se quitará la categoría y sus productos si no tienen historial de ventas. ¿Continuar?';
+            quitarCategoria.dataset.success = 'Categoría quitada.';
+            head.append(quitarCategoria);
+            section.append(head);
+            if (!p.variantes.length) {
+                section.append(h('p', { class: 'catalogo-vacio', text: 'Esta categoría todavía no tiene productos. Usa el formulario inferior para agregar el primero.' }));
+            }
+            p.variantes.forEach(v => {
+                const row = h('div', { class: 'inv-row' });
+                const productoLabel = v.nombre + ', código ' + v.codigo;
+                row.append(h('span', { class: 'catalogo-producto', text: productoLabel + (v.disponible ? '' : ' · oculto de la venta') }));
+                row.append(h('span', { class: 'stock-badge', text: 'Stock: ' + v.stockActual }));
+                const cambiarPrecio = formPos('/mod/catalogo/variantes/' + v.id + '/precio',
+                    h('label', { class: 'catalogo-campo' }, h('span', { text: 'Precio' }),
+                        h('input', { class: 'cant', type: 'number', step: '0.01', min: '0.01', max: '99999999.99', name: 'precio', value: v.precio, required: '', 'aria-label': 'Nuevo precio de ' + v.nombre })),
+                    h('button', { class: 'btn-agregar', type: 'submit', text: 'Guardar precio', 'aria-label': 'Guardar precio de ' + v.nombre }));
+                cambiarPrecio.dataset.success = 'Precio de ' + v.nombre + ' actualizado.';
+                row.append(cambiarPrecio);
+                const renombrarProducto = formPos('/mod/catalogo/variantes/' + v.id + '/renombrar',
+                    h('label', { class: 'catalogo-campo' }, h('span', { text: 'Nombre del producto' }),
+                        h('input', { class: 'cant', type: 'text', name: 'nombre', value: v.nombre, required: '', maxlength: '100', 'aria-label': 'Nuevo nombre del producto ' + v.nombre })),
+                    h('button', { class: 'btn-agregar', type: 'submit', text: 'Guardar nombre', 'aria-label': 'Guardar nombre del producto ' + v.nombre }));
+                renombrarProducto.dataset.success = 'Nombre del producto actualizado.';
+                row.append(renombrarProducto);
+                const quitarProducto = formPos('/mod/catalogo/variantes/' + v.id + '/quitar',
+                    h('button', { class: 'btn-mesa btn-anular', type: 'submit', text: v.usado ? 'Ocultar producto' : 'Quitar producto', 'aria-label': (v.usado ? 'Ocultar ' : 'Quitar ') + v.nombre }));
+                quitarProducto.dataset.confirm = v.usado
+                    ? `Se ocultará ${v.nombre} del catálogo de venta. Su historial se conservará. ¿Continuar?`
+                    : `Se quitará ${v.nombre} del catálogo. ¿Continuar?`;
+                quitarProducto.dataset.success = v.usado ? 'Producto oculto del catálogo.' : 'Producto quitado.';
+                section.append(row);
+                row.append(quitarProducto);
+            });
+            const crearProducto = formPos('/mod/catalogo/variantes/crear',
+                h('input', { type: 'hidden', name: 'productoId', value: p.id }),
+                h('label', { class: 'catalogo-campo' }, h('span', { text: 'Nombre del producto' }),
+                    h('input', { class: 'cant', type: 'text', name: 'nombre', placeholder: 'Ej.: Coca-Cola 500 ml', required: '', maxlength: '100', 'aria-label': 'Nombre nuevo producto de ' + p.nombre })),
+                h('label', { class: 'catalogo-campo' }, h('span', { text: 'Código (opcional)' }),
+                    h('input', { class: 'cant', type: 'text', name: 'codigo', placeholder: 'Se genera automáticamente', maxlength: '20', pattern: '[A-Za-z0-9-]+', title: 'Usa letras, números y guiones; máximo 20 caracteres', 'aria-label': 'Código del producto' })),
+                h('label', { class: 'catalogo-campo' }, h('span', { text: 'Precio' }),
+                    h('input', { class: 'cant', type: 'number', step: '0.01', min: '0.01', max: '99999999.99', name: 'precio', placeholder: 'Ej.: 1200', required: '', 'aria-label': 'Precio nuevo producto' })),
+                h('label', { class: 'catalogo-campo' }, h('span', { text: 'Stock inicial' }),
+                    h('input', { class: 'cant', type: 'number', min: '0', step: '1', name: 'stock', value: '0', required: '', 'aria-label': 'Stock inicial' })),
+                h('button', { class: 'btn-agregar', type: 'submit', text: 'Agregar producto' }));
+            crearProducto.dataset.success = 'Producto agregado a ' + p.nombre + '.';
+            section.append(crearProducto);
+            zone.append(section);
+        });
+        aplicarBusqueda();
+    }
+
+    function interaccionEnCatalogo() {
+        return zone.contains(document.activeElement);
+    }
+
+    function mostrarErrorCatalogo() {
+        estado.replaceChildren(document.createTextNode('No se pudo cargar el catálogo. '));
+        const retry = h('button', { class: 'btn-reintentar', type: 'button', text: 'Reintentar' });
+        retry.addEventListener('click', () => cargarCatalogo(true));
+        estado.append(retry);
+    }
+
+    function cargarCatalogo(forzar = false) {
+        return fetch('/mod/catalogo/vista')
+            .then(response => response.ok ? response.json() : Promise.reject())
+            .then(list => {
+                if (interaccionEnCatalogo() && !forzar) {
+                    actualizacionPendiente = list;
+                    estado.textContent = 'Hay cambios nuevos. Termina de editar el campo para verlos.';
+                    return false;
+                }
+                actualizacionPendiente = null;
+                renderAdmin(list);
+                estado.textContent = 'Catálogo actualizado.';
+                return true;
+            })
+            .catch(() => {
+                mostrarErrorCatalogo();
+                return false;
+            });
+    }
+
+    zone.addEventListener('focusout', () => setTimeout(() => {
+        if (actualizacionPendiente && !interaccionEnCatalogo()) {
+            renderAdmin(actualizacionPendiente);
+            actualizacionPendiente = null;
+            estado.textContent = 'Catálogo actualizado con los cambios recibidos.';
+        }
+    }, 0));
+    busqueda.addEventListener('input', aplicarBusqueda);
+    window.posTrasAccion = (result, form) => {
+        const mensaje = form.dataset.success || 'Cambios guardados.';
+        return cargarCatalogo(true).then(cargado => {
+            if (!cargado) return;
+            estado.textContent = mensaje;
+            estado.focus();
+        });
+    };
+    cargarCatalogo();
+
+    function conectarCatalogo() {
+        const stomp = Stomp.over(new SockJS('/ws'));
+        stomp.debug = () => {};
+        stomp.connect({}, () => {
+            estado.textContent = 'Conectado. Los cambios se actualizan en tiempo real.';
+            stomp.subscribe('/tema/catalogo', () => cargarCatalogo());
+        }, () => {
+            estado.textContent = 'Sin conexión en tiempo real. Reintentando…';
+            setTimeout(conectarCatalogo, 3000);
+        });
+    }
+    conectarCatalogo();
+</script>
+</body>
+</html>

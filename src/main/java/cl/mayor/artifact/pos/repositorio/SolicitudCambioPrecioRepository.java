@@ -11,6 +11,9 @@ import java.util.List;
 import java.util.Optional;
 
 public interface SolicitudCambioPrecioRepository extends JpaRepository<SolicitudCambioPrecio, Long> {
+    @Query("SELECT CASE WHEN COUNT(s) > 0 THEN true ELSE false END FROM SolicitudCambioPrecio s WHERE s.detalle.variante.id = :id")
+    boolean existePorVariante(@Param("id") Long id);
+
     List<SolicitudCambioPrecio> findByEstadoOrderByFechaSolicitudAsc(SolicitudEstado estado);
     @Query("SELECT CASE WHEN COUNT(s) > 0 THEN true ELSE false END " +
             "FROM SolicitudCambioPrecio s WHERE s.detalle.id = :detalleId AND s.estado = :estado")

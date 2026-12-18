@@ -14,6 +14,10 @@ public interface VarianteProductoRepository extends JpaRepository<VarianteProduc
 
     Optional<VarianteProducto> findByCodigo(String codigo);
 
+    boolean existsByCodigo(String codigo);
+    boolean existsByProductoIdAndNombreVarianteIgnoreCase(Long productoId, String nombreVariante);
+    boolean existsByProductoIdAndNombreVarianteIgnoreCaseAndIdNot(Long productoId, String nombreVariante, Long id);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = "UPDATE variantes_producto SET stock_inicial = :n, stock_actual = :n, disponible = true WHERE id = :id", nativeQuery = true)
     int fijarStockDia(@Param("id") Long id, @Param("n") int n);

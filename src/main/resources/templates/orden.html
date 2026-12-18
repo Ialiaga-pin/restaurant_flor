@@ -216,6 +216,30 @@
         });
     }
 
+    function renderCatalogo(list) {
+        const grid = document.querySelector('.catalogo-grid');
+        grid.replaceChildren();
+        list.forEach(v => {
+            const card = h('div', { class: 'var-card' });
+            card.dataset.stock = v.stock;
+            card.dataset.disponible = v.disponible;
+            card.append(h('span', { class: 'var-nombre', text: v.nombre }),
+                h('span', { class: 'var-codigo', text: v.codigo }),
+                h('span', { class: 'var-precio', text: '$' + v.precio }),
+                h('span', { class: 'stock-badge', text: 'stock ' + v.stock }));
+            const input = h('input', { class: 'cant', type: 'number', name: 'cantidad', value: '1', min: '1', max: v.stock,
+                'aria-label': 'Cantidad de ' + v.nombre });
+            const button = h('button', { class: 'btn-agregar', type: 'submit', text: '+' });
+            const form = formPos('/camarero/ordenes/' + ordenId + '/items',
+                h('input', { type: 'hidden', name: 'varianteId', value: v.id }), input, button);
+            const disabled = !ordenAbierta || v.stock === 0 || !v.disponible;
+            input.disabled = disabled;
+            button.disabled = disabled;
+            card.append(form);
+            grid.append(card);
+        });
+    }
+
     function aplicarStock(stock) {
         const varianteId = stock.varianteId ?? stock.id;
         document.querySelectorAll('.var-card').forEach(card => {
@@ -256,12 +280,13 @@
         const stomp = Stomp.over(new SockJS('/ws'));
         stomp.debug = () => {};
         stomp.connect({}, () => {
+            stomp.subscribe('/tema/catalogo', message => renderCatalogo(JSON.parse(message.body)));
             fetch('/camarero/ordenes/' + ordenId + '/vista')
                 .then(response => response.ok ? response.json() : null)
                 .then(orden => { if (orden) renderLineas(orden); });
             fetch('/camarero/catalogo')
                 .then(response => response.ok ? response.json() : [])
-                .then(catalogo => catalogo.forEach(aplicarStock));
+                .then(renderCatalogo);
             stomp.subscribe('/tema/stock', message => aplicarStock(JSON.parse(message.body)));
             stomp.subscribe('/tema/orden/' + ordenId, message => renderLineas(JSON.parse(message.body)));
             stomp.subscribe('/tema/sistema', message => {

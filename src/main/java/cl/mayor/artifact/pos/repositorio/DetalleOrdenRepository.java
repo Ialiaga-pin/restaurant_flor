@@ -13,6 +13,8 @@ import java.time.OffsetDateTime;
 import jakarta.persistence.LockModeType;
 
 public interface DetalleOrdenRepository extends JpaRepository<DetalleOrden, Long> {
+    boolean existsByVarianteId(Long varianteId);
+
     List<DetalleOrden> findByOrdenIdOrderByIdAsc(Long ordenId);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT d FROM DetalleOrden d WHERE d.id = :id")
