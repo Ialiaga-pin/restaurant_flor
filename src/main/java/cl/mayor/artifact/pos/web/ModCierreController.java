@@ -43,6 +43,15 @@ public class ModCierreController {
         return ResponseEntity.ok(servicio.cerrarDia(mod(auth)));
     }
 
+    @PostMapping("/cierre/correo-prueba")
+    @ResponseBody
+    public ResponseEntity<Void> correoPrueba() {
+        if (!servicio.enviarCorreoPrueba()) {
+            throw new IllegalStateException("No se pudo enviar el correo. Revisa las variables SMTP y el registro de la aplicación.");
+        }
+        return ResponseEntity.ok().build();
+    }
+
     @GetMapping("/cierre/csv")
     public ResponseEntity<byte[]> csv() {
         byte[] body = servicio.csvHoy();

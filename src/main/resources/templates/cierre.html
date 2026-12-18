@@ -27,8 +27,14 @@
     </div>
     <p class="vacio" th:if="${#lists.isEmpty(cierre.lineas)}">Sin ventas registradas hoy.</p>
 
+    <p id="correo-prueba-estado" class="correo-prueba-estado" role="status" aria-live="polite"></p>
     <div class="panel-menu">
         <a class="btn-mesa btn-ver" th:href="@{/mod/cierre/csv}">⬇️ Descargar CSV (Excel)</a>
+        <p class="correo-prueba-ayuda">Prueba el correo con el resumen y el CSV de hoy. No cierra el día ni modifica las órdenes.</p>
+        <form data-pos data-confirm="Se enviará un correo de prueba con el resumen y CSV de hoy. No se cerrará el día. ¿Continuar?"
+              th:action="@{/mod/cierre/correo-prueba}" method="post">
+            <button class="btn-mesa" type="submit">✉️ Enviar correo de prueba</button>
+        </form>
         <form data-pos data-confirm="¿Cerrar el día? Se purgan las órdenes cerradas y se liberan las mesas."
               th:action="@{/mod/cierre/ejecutar}" method="post">
             <button class="btn-mesa btn-anular" type="submit">🌙 Cerrar día</button>
@@ -38,7 +44,13 @@
 
 <script th:src="@{/js/app.js}"></script>
 <script>
-    window.posTrasAccion = () => location.reload();
+    window.posTrasAccion = (result, form) => {
+        if (form.action.includes('/correo-prueba')) {
+            document.getElementById('correo-prueba-estado').textContent = 'Correo de prueba enviado con el CSV adjunto.';
+            return;
+        }
+        location.reload();
+    };
 </script>
 </body>
 </html>

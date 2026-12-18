@@ -16,19 +16,21 @@ spring:
   thymeleaf:
     cache: ${THYMELEAF_CACHE:false}
     check-template-location: false
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USER:}
+    password: ${MAIL_PASS:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${MAIL_SMTP_STARTTLS:true}
+      mail.smtp.starttls.required: ${MAIL_SMTP_STARTTLS_REQUIRED:true}
+      mail.smtp.connectiontimeout: ${MAIL_SMTP_CONNECTION_TIMEOUT:5000}
+      mail.smtp.timeout: ${MAIL_SMTP_TIMEOUT:5000}
+      mail.smtp.writetimeout: ${MAIL_SMTP_WRITE_TIMEOUT:5000}
 pos:
   mail:
     destino: ${MAIL_DESTINO:}
-# Configuración opcional del servidor SMTP:
-# spring:
-#   mail:
-#     host: ${MAIL_HOST:}
-#     port: ${MAIL_PORT:587}
-#     username: ${MAIL_USER:}
-#     password: ${MAIL_PASS:}
-#     properties:
-#       mail.smtp.auth: true
-#       mail.smtp.starttls.enable: true
 server:
   port: ${PORT:8080}
   servlet:

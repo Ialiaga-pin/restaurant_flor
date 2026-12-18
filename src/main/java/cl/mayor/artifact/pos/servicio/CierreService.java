@@ -133,10 +133,16 @@ public class CierreService {
             @Override
             public void afterCommit() {
                 notificador.cierre();
-                mail.enviarCierre(vista);
+                mail.enviarCierre(vista, csv(vista), false);
             }
         });
         return vista;
+    }
+
+    @Transactional(readOnly = true)
+    public boolean enviarCorreoPrueba() {
+        CierreVista vista = resumenHoy();
+        return mail.enviarCierre(vista, csv(vista), true);
     }
 
     private VarianteProducto buscarVariante(String codigo) {
@@ -145,7 +151,10 @@ public class CierreService {
 
     @Transactional(readOnly = true)
     public byte[] csvHoy() {
-        CierreVista cierre = resumenHoy();
+        return csv(resumenHoy());
+    }
+
+    private byte[] csv(CierreVista cierre) {
         StringBuilder csv = new StringBuilder("Fecha;Código;Variante;Cantidad;Ingresos\n");
         cierre.getLineas().forEach(linea -> csv.append(cierre.getFecha()).append(';')
                 .append(celda(linea.getCodigo())).append(';').append(celda(linea.getNombre())).append(';')
