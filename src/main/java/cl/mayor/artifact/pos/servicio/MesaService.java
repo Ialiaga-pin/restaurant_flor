@@ -13,6 +13,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -60,7 +61,8 @@ public class MesaService {
                     m.getEstado().name(),
                     atiende,
                     abiertaPorMesa.get(m.getId()),
-                    mia));
+                    mia,
+                    minutosDesde(m.getLockedDesde()), inicioEpochMillis(m.getLockedDesde())));
         }
         return vista;
     }
@@ -72,7 +74,8 @@ public class MesaService {
                 .map(Orden::getId).orElse(null);
         String atiende = m.getLockedBy() != null ? m.getLockedBy().getUsername() : null;
         boolean mia = m.getLockedBy() != null && m.getLockedBy().getId().equals(usuarioActualId);
-        return new MesaVista(m.getId(), m.getNumero(), m.getEstado().name(), atiende, ordenId, mia);
+        return new MesaVista(m.getId(), m.getNumero(), m.getEstado().name(), atiende, ordenId, mia,
+                minutosDesde(m.getLockedDesde()), inicioEpochMillis(m.getLockedDesde()));
     }
 
     @Transactional
@@ -132,7 +135,17 @@ public class MesaService {
     private MesaVista construirVista(Mesa mesa, Long ordenId, Long usuarioActualId) {
         String atiende = mesa.getLockedBy() != null ? mesa.getLockedBy().getUsername() : null;
         boolean mia = mesa.getLockedBy() != null && mesa.getLockedBy().getId().equals(usuarioActualId);
-        return new MesaVista(mesa.getId(), mesa.getNumero(), mesa.getEstado().name(), atiende, ordenId, mia);
+        return new MesaVista(mesa.getId(), mesa.getNumero(), mesa.getEstado().name(), atiende, ordenId, mia,
+                minutosDesde(mesa.getLockedDesde()), inicioEpochMillis(mesa.getLockedDesde()));
+    }
+
+    private Long minutosDesde(OffsetDateTime desde) {
+        if (desde == null) return null;
+        return Math.max(1, Duration.between(desde, OffsetDateTime.now()).toMinutes());
+    }
+
+    private Long inicioEpochMillis(OffsetDateTime desde) {
+        return desde == null ? null : desde.toInstant().toEpochMilli();
     }
 
     private void emitirDespuesDeCommit(MesaVista vista) {

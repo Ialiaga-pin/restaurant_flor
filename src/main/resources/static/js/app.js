@@ -99,12 +99,67 @@ function estadoGlobal() {
     return region;
 }
 
+function confirmarEnApp(form, mensaje) {
+    return new Promise(resolve => {
+        const dialog = document.createElement('dialog');
+        dialog.className = 'pos-confirm-dialog';
+        dialog.setAttribute('aria-labelledby', 'pos-confirm-title');
+        dialog.setAttribute('aria-describedby', 'pos-confirm-message');
+
+        const contenido = document.createElement('div');
+        contenido.className = 'pos-confirm-content';
+        const titulo = document.createElement('h2');
+        titulo.id = 'pos-confirm-title';
+        titulo.textContent = 'Confirma antes de continuar';
+        const descripcion = document.createElement('p');
+        descripcion.id = 'pos-confirm-message';
+        descripcion.textContent = mensaje;
+
+        const acciones = document.createElement('div');
+        acciones.className = 'pos-confirm-actions';
+        const volver = document.createElement('button');
+        volver.type = 'button';
+        volver.className = 'btn-mesa btn-ver';
+        volver.textContent = 'Volver';
+        const continuar = document.createElement('button');
+        continuar.type = 'button';
+        continuar.className = 'btn-mesa';
+        const submitter = form.querySelector('button[type="submit"], input[type="submit"]');
+        continuar.textContent = submitter?.textContent.trim() || 'Continuar';
+        if (submitter?.classList.contains('btn-anular')) continuar.classList.add('btn-anular');
+        else if (submitter?.classList.contains('btn-cobrar')) continuar.classList.add('btn-cobrar');
+
+        acciones.append(volver, continuar);
+        contenido.append(titulo, descripcion, acciones);
+        dialog.append(contenido);
+        document.body.append(dialog);
+
+        const cerrar = confirmado => {
+            if (dialog.open) dialog.close(confirmado ? 'confirmar' : 'cancelar');
+        };
+        volver.addEventListener('click', () => cerrar(false));
+        continuar.addEventListener('click', () => cerrar(true));
+        dialog.addEventListener('cancel', event => {
+            event.preventDefault();
+            cerrar(false);
+        });
+        dialog.addEventListener('close', () => {
+            const confirmado = dialog.returnValue === 'confirmar';
+            dialog.remove();
+            resolve(confirmado);
+        }, { once: true });
+
+        dialog.showModal();
+        volver.focus();
+    });
+}
+
 document.addEventListener('submit', async event => {
     const form = event.target;
     if (!(form instanceof HTMLFormElement) || !form.matches('form[data-pos]')) return;
     event.preventDefault();
     if (form.dataset.enviando === 'true') return;
-    if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) return;
+    if (form.dataset.confirm && !await confirmarEnApp(form, form.dataset.confirm)) return;
     const body = {};
     new FormData(form).forEach((value, key) => { body[key] = value; });
     const submitters = [...form.querySelectorAll('button[type="submit"], input[type="submit"]')];

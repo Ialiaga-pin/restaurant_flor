@@ -22,7 +22,7 @@
         <a class="nav-link" th:href="@{/perfil}"
            th:attr="aria-current=${pagina == 'perfil'} ? 'page'">👤 Perfil</a>
     </nav>
-    <span class="nav-user" th:text="${usuario.username}">user</span>
+    <span class="nav-user"><span class="nav-avatar" aria-hidden="true">👤</span><span th:text="${usuario.username}">user</span></span>
     <form th:action="@{/logout}" method="post">
         <button class="btn-salir" type="submit">Cerrar sesión</button>
     </form>

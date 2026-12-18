@@ -370,3 +370,69 @@ input::placeholder { color: #766C65; }
     .btn-mesa { overflow-wrap: anywhere; }
 }
 button:not(:disabled):hover, .btn-ver:hover, .nav-link:hover { filter: brightness(.96); }
+
+/* Vista de mesas: tarjetas compactas optimizadas para operación móvil. */
+.mesas-tools { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px clamp(14px, 2.2vw, 30px) 0; }
+.mesas-filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+.filtro-mesa { min-height: 40px; padding: 7px 13px; border: 1px solid #E5D9D0; border-radius: 999px; background: #fff; color: var(--charcoal); font-size: .84rem; font-weight: 650; cursor: pointer; }
+.filtro-mesa span { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.filtro-mesa.activo { border-color: var(--espresso); background: var(--espresso); color: #fff; }
+.filtro-mesa.filtro-libre:not(.activo) { border-color: #B9D2C4; background: #E8F2EC; color: #294D3B; }
+.filtro-mesa.filtro-ocupada:not(.activo) { border-color: #E8B3A4; background: #FCE8E2; color: #62352A; }
+.mesas-search { position: relative; flex: 0 1 270px; }
+.mesas-search input { width: 100%; min-height: 42px; padding: 9px 40px 9px 13px; border: 1px solid #D8CBC1; border-radius: 999px; background: #fff; color: var(--charcoal); font-size: .9rem; }
+.mesas-search > span:last-child { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: #766C65; font-size: 1.35rem; line-height: 1; }
+.mesas-empty { margin: 4px 14px 18px; padding: 18px; border: 1px dashed #CFC2B8; border-radius: 14px; color: #625B57; text-align: center; }
+.mesas-grid { align-items: stretch; }
+.mesa-card { min-width: 0; min-height: 170px; align-items: stretch; justify-content: flex-start; gap: 10px; padding: 14px; }
+.mesa-card[hidden] { display: none; }
+.mesa-card.mesa-ocupada, .mesa-card.mesa-pendiente_pago { background: #FDF0EB; }
+.mesa-topline, .mesa-statusline { display: flex; align-items: center; justify-content: space-between; gap: 5px; min-width: 0; }
+.mesa-numero { align-self: auto; color: var(--espresso); font-size: .9rem; font-weight: 800; letter-spacing: .015em; white-space: nowrap; }
+.mesa-numero > span:first-child { margin-right: 2px; }
+.mesa-tiempo { color: #9B5142; font-size: .76rem; font-weight: 700; white-space: nowrap; }
+.mesa-status-pill { display: inline-flex; align-items: center; width: max-content; max-width: 100%; padding: 4px 9px; border-radius: 999px; font-size: .69rem; font-weight: 800; letter-spacing: .025em; white-space: nowrap; }
+.status-libre { background: var(--sage); color: #183B2C; }
+.status-ocupada { background: var(--terracotta); color: #2D1F1A; }
+.mesa-atiende { align-self: auto; max-width: 52%; overflow: hidden; padding: 4px 7px; border: 1px solid #E8DCD3; border-radius: 999px; background: #fff; color: #514943; font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
+.mesa-spacer { flex: 1; min-height: 10px; }
+.mesa-card > form { width: 100%; }
+.mesa-actions { display: flex; align-items: stretch; gap: 6px; width: 100%; }
+.mesa-actions > a, .mesa-actions > form { flex: 1 1 0; min-width: 0; }
+.mesa-actions .btn-mesa { display: flex; min-height: 44px; height: 100%; align-items: center; justify-content: center; padding: 8px 7px; font-size: .79rem; line-height: 1.2; overflow-wrap: anywhere; }
+.mesa-actions .btn-ver { background: var(--terracotta); color: #2D1F1A; }
+.mesa-card > form:last-child .btn-anular { font-size: .8rem; }
+.mesa-card .btn-mesa { margin-top: 0; }
+.mesa-card > form .btn-mesa { min-height: 44px; }
+@media (min-width: 601px) {
+    .mesas-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+}
+@media (max-width: 600px) {
+    .mesas-tools { align-items: stretch; flex-direction: column; gap: 10px; padding: 10px 14px 0; }
+    .mesas-filtros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .filtro-mesa { min-width: 0; padding: 7px 5px; font-size: .77rem; }
+    .mesas-search { flex: 1 1 auto; }
+    .mesas-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 10px; }
+    .mesa-card { min-height: 146px; gap: 8px; padding: 10px 7px; border-radius: 14px; }
+    .mesa-numero { font-size: .71rem; letter-spacing: 0; }
+    .mesa-tiempo { font-size: .64rem; }
+    .mesa-status-pill { padding: 4px 6px; font-size: .61rem; }
+    .mesa-atiende { max-width: 48%; padding: 4px 5px; font-size: .62rem; }
+    .mesa-card > form .btn-mesa { min-height: 42px; padding: 7px 4px; font-size: .75rem; line-height: 1.15; }
+    .mesa-actions { gap: 4px; }
+    .mesa-actions .btn-mesa { min-height: 44px; padding: 6px 3px; font-size: .65rem; }
+}
+.nav-user { display: inline-flex; align-items: center; gap: 6px; }
+.nav-avatar { width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 50%; background: rgba(253,248,242,.12); }
+.nav-link[aria-current="page"] { background: var(--cream); color: var(--espresso); box-shadow: inset 0 -3px 0 var(--sage); }
+.pos-confirm-dialog { width: min(92vw, 460px); max-width: none; margin: auto; padding: 0; overflow: hidden; border: 1px solid #E9DED5; border-radius: 20px; background: var(--white); color: var(--charcoal); box-shadow: 0 24px 70px rgba(29,20,16,.28); }
+.pos-confirm-dialog::backdrop { background: rgba(38,28,24,.58); backdrop-filter: blur(3px); }
+.pos-confirm-content { padding: clamp(20px, 5vw, 28px); }
+.pos-confirm-content h2 { margin: 0 0 10px; color: var(--espresso); font-size: 1.2rem; line-height: 1.3; }
+.pos-confirm-content p { color: #514943; font-size: .98rem; line-height: 1.55; overflow-wrap: anywhere; }
+.pos-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+.pos-confirm-actions .btn-mesa { width: auto; min-width: 108px; margin: 0; padding: 10px 14px; }
+@media (max-width: 420px) {
+    .pos-confirm-actions { flex-direction: column-reverse; }
+    .pos-confirm-actions .btn-mesa { width: 100%; }
+}

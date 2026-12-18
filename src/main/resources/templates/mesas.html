@@ -16,27 +16,47 @@
 
 <p class="banner error" role="alert" th:if="${error}" th:text="${error}"></p>
 
+<section class="mesas-tools" aria-label="Buscar y filtrar mesas">
+    <div class="mesas-filtros" role="group" aria-label="Filtrar por estado">
+        <button class="filtro-mesa activo" type="button" data-filtro="TODAS" aria-pressed="true">Todas <span data-total="TODAS">0</span></button>
+        <button class="filtro-mesa filtro-libre" type="button" data-filtro="LIBRE" aria-pressed="false">Libres <span data-total="LIBRE">0</span></button>
+        <button class="filtro-mesa filtro-ocupada" type="button" data-filtro="OCUPADA" aria-pressed="false">Ocupadas <span data-total="OCUPADA">0</span></button>
+    </div>
+    <label class="mesas-search">
+        <span class="sr-only">Buscar por número de mesa o garzón</span>
+        <input id="buscar-mesa" type="search" placeholder="Buscar mesa o garzón…" autocomplete="off">
+        <span aria-hidden="true">⌕</span>
+    </label>
+</section>
+
 <main id="contenido" class="mesas-grid" role="list" aria-label="Mesas del restaurante">
     <div th:each="m : ${mesas}" role="listitem"
-         class="mesa-card" th:attr="data-mesa-id=${m.id},aria-label=${'Mesa ' + m.numero + ', ' + m.estado}"
+         class="mesa-card" th:attr="data-mesa-id=${m.id},data-estado=${m.estado},data-inicio-epoch-ms=${m.inicioEpochMillis},data-busqueda=${#strings.toLowerCase(m.numero + ' ' + (m.atiende == null ? '' : m.atiende))}"
          th:classappend="'mesa-' + ${#strings.toLowerCase(m.estado)}">
-        <span class="mesa-numero" th:text="${m.numero}">1</span>
-        <span class="mesa-estado" th:text="${m.estado}">LIBRE</span>
-        <span class="mesa-atiende" th:if="${m.atiende != null}" th:text="'👤 ' + ${m.atiende}"></span>
+        <div class="mesa-topline">
+            <span class="mesa-numero"><span aria-hidden="true">🪑</span> MESA <span th:text="${m.numero}">1</span></span>
+            <span class="mesa-tiempo" th:if="${m.minutosAbierta != null}" th:text="${m.minutosAbierta} + ' min'">45 min</span>
+        </div>
+        <div class="mesa-statusline">
+            <span class="mesa-status-pill" th:classappend="${m.estado == 'LIBRE'} ? ' status-libre' : ' status-ocupada'"
+                  th:text="${m.estado == 'LIBRE' ? '✓ LIBRE' : (m.estado == 'PENDIENTE_PAGO' ? '▲ PEND. PAGO' : '▲ OCUPADA')}">✓ LIBRE</span>
+            <span class="mesa-atiende" th:if="${m.atiende != null}" th:text="'👤 ' + ${m.atiende}"></span>
+        </div>
+        <div class="mesa-spacer" aria-hidden="true"></div>
 
         <form th:if="${m.estado == 'LIBRE'}" data-pos data-pending="Abriendo mesa…" data-success="Mesa abierta. Ya puedes agregar productos a la orden." data-goto="orden"
               th:action="@{/camarero/mesas/{id}/ocupar(id=${m.id})}" method="post">
             <button class="btn-mesa" type="submit" th:attr="aria-label=${'Abrir una orden para la mesa ' + m.numero}">Abrir orden</button>
         </form>
 
-        <a class="btn-mesa btn-ver" th:if="${m.ordenAbiertaId != null and (m.mia or esMod)}"
-           th:href="@{/camarero/ordenes/{id}(id=${m.ordenAbiertaId})}">Ver orden</a>
-
-        <form th:if="${m.ordenAbiertaId != null and (m.mia or esMod)}" data-pos data-pending="Cobrando…"
-              th:attr="data-confirm=${'Se cerrará la cuenta de la mesa ' + m.numero + ' y quedará disponible para otra orden. ¿Confirmas el cobro?'}"
-              th:action="@{/camarero/ordenes/{id}/finalizar(id=${m.ordenAbiertaId})}" method="post">
-            <button class="btn-mesa btn-cobrar" type="submit" th:attr="aria-label=${'Cobrar y cerrar la cuenta de la mesa ' + m.numero}">Cobrar y liberar mesa</button>
-        </form>
+        <div class="mesa-actions" th:if="${m.ordenAbiertaId != null and (m.mia or esMod)}">
+            <a class="btn-mesa btn-ver" th:href="@{/camarero/ordenes/{id}(id=${m.ordenAbiertaId})}">Ver orden</a>
+            <form data-pos data-pending="Cobrando…"
+                  th:attr="data-confirm=${'Se cerrará la cuenta de la mesa ' + m.numero + ' y quedará disponible para otra orden. ¿Confirmas el cobro?'}"
+                  th:action="@{/camarero/ordenes/{id}/finalizar(id=${m.ordenAbiertaId})}" method="post">
+                <button class="btn-mesa btn-cobrar" type="submit" th:attr="aria-label=${'Cobrar y liberar la mesa ' + m.numero}">Cobrar / Liberar</button>
+            </form>
+        </div>
 
         <form th:if="${esMod and m.ordenAbiertaId != null}" data-pos data-pending="Anulando…"
               th:attr="data-confirm=${'Se anulará la orden abierta de la mesa ' + m.numero + '. La mesa quedará disponible. ¿Continuar?'}"
@@ -45,10 +65,57 @@
         </form>
     </div>
 </main>
+<p id="mesas-sin-resultados" class="mesas-empty" role="status" hidden>No hay mesas que coincidan con la búsqueda o el filtro.</p>
 
 <script th:src="@{/js/app.js}"></script>
 <script th:inline="javascript">
     const esMod = /*[[${esMod}]]*/ false;
+    let filtroMesa = 'TODAS';
+    const buscarMesa = document.getElementById('buscar-mesa');
+
+    function actualizarFiltros() {
+        const cards = [...document.querySelectorAll('.mesa-card')];
+        const total = cards.length;
+        const libres = cards.filter(card => card.dataset.estado === 'LIBRE').length;
+        document.querySelector('[data-total="TODAS"]').textContent = total;
+        document.querySelector('[data-total="LIBRE"]').textContent = libres;
+        document.querySelector('[data-total="OCUPADA"]').textContent = total - libres;
+        const consulta = buscarMesa.value.trim().toLocaleLowerCase('es');
+        let visibles = 0;
+        cards.forEach(card => {
+            const coincideEstado = filtroMesa === 'TODAS'
+                || (filtroMesa === 'LIBRE' ? card.dataset.estado === 'LIBRE' : card.dataset.estado !== 'LIBRE');
+            card.hidden = !coincideEstado || !card.dataset.busqueda.includes(consulta);
+            if (!card.hidden) visibles++;
+        });
+        document.getElementById('mesas-sin-resultados').hidden = visibles > 0;
+    }
+
+    document.querySelector('.mesas-filtros').addEventListener('click', event => {
+        const boton = event.target.closest('[data-filtro]');
+        if (!boton) return;
+        filtroMesa = boton.dataset.filtro;
+        document.querySelectorAll('.filtro-mesa').forEach(f => {
+            const activo = f === boton;
+            f.classList.toggle('activo', activo);
+            f.setAttribute('aria-pressed', String(activo));
+        });
+        actualizarFiltros();
+    });
+    buscarMesa.addEventListener('input', actualizarFiltros);
+
+    function actualizarTiempo(card) {
+        const inicio = Number(card.dataset.inicioEpochMs);
+        if (!Number.isFinite(inicio) || inicio <= 0) return;
+        const minutos = Math.floor(Math.max(0, Date.now() - inicio) / 60000);
+        const tiempo = card.querySelector('.mesa-tiempo');
+        if (!tiempo) return;
+        tiempo.textContent = minutos < 1 ? '<1 min' : minutos < 60
+            ? minutos + ' min'
+            : Math.floor(minutos / 60) + ' h ' + (minutos % 60) + ' min';
+    }
+
+    setInterval(() => document.querySelectorAll('.mesa-card[data-inicio-epoch-ms]:not([data-inicio-epoch-ms=""])').forEach(actualizarTiempo), 15000);
 
     function actionForm(url, label, buttonClass, gotoOrden = false) {
         const form = document.createElement('form');
@@ -76,37 +143,61 @@
     function renderMesa(m) {
         const card = document.createElement('div');
         card.dataset.mesaId = m.id;
+        card.dataset.estado = m.estado;
+        card.dataset.busqueda = (m.numero + ' ' + (m.atiende || '')).toLocaleLowerCase('es');
+        if (m.inicioEpochMillis != null) card.dataset.inicioEpochMs = m.inicioEpochMillis;
         card.setAttribute('role', 'listitem');
         card.className = 'mesa-card mesa-' + m.estado.toLowerCase();
-        card.setAttribute('aria-label', 'Mesa ' + m.numero + ', ' + m.estado);
 
+        const topline = document.createElement('div');
+        topline.className = 'mesa-topline';
         const numero = document.createElement('span');
         numero.className = 'mesa-numero';
-        numero.textContent = m.numero;
+        const iconoMesa = document.createElement('span');
+        iconoMesa.setAttribute('aria-hidden', 'true');
+        iconoMesa.textContent = '🪑';
+        numero.append(iconoMesa, document.createTextNode(' MESA ' + m.numero));
+        topline.append(numero);
+        if (m.inicioEpochMillis != null) {
+            const tiempo = document.createElement('span');
+            tiempo.className = 'mesa-tiempo';
+            tiempo.textContent = '<1 min';
+            topline.append(tiempo);
+        }
+        const statusline = document.createElement('div');
+        statusline.className = 'mesa-statusline';
         const estado = document.createElement('span');
-        estado.className = 'mesa-estado';
-        estado.textContent = m.estado;
-        card.append(numero, estado);
+        estado.className = 'mesa-status-pill ' + (m.estado === 'LIBRE' ? 'status-libre' : 'status-ocupada');
+        estado.textContent = m.estado === 'LIBRE' ? '✓ LIBRE' : (m.estado === 'PENDIENTE_PAGO' ? '▲ PEND. PAGO' : '▲ OCUPADA');
+        statusline.append(estado);
 
         if (m.atiende) {
             const atiende = document.createElement('span');
             atiende.className = 'mesa-atiende';
             atiende.textContent = '👤 ' + m.atiende;
-            card.append(atiende);
+            statusline.append(atiende);
         }
+        const spacer = document.createElement('div');
+        spacer.className = 'mesa-spacer';
+        spacer.setAttribute('aria-hidden', 'true');
+        card.append(topline, statusline, spacer);
         if (m.estado === 'LIBRE') {
             card.append(actionForm('/camarero/mesas/' + m.id + '/ocupar', 'Abrir orden', 'btn-mesa', true));
         } else if (m.ordenAbiertaId) {
             if (m.mia || esMod) {
+                const actions = document.createElement('div');
+                actions.className = 'mesa-actions';
                 const link = document.createElement('a');
                 link.className = 'btn-mesa btn-ver';
                 link.href = '/camarero/ordenes/' + m.ordenAbiertaId;
                 link.textContent = 'Ver orden';
-                card.append(link);
-                card.append(actionForm('/camarero/ordenes/' + m.ordenAbiertaId + '/finalizar', 'Cobrar y liberar mesa', 'btn-mesa btn-cobrar'));
+                actions.append(link);
+                actions.append(actionForm('/camarero/ordenes/' + m.ordenAbiertaId + '/finalizar', 'Cobrar / Liberar', 'btn-mesa btn-cobrar'));
+                card.append(actions);
             }
             if (esMod) card.append(actionForm('/camarero/ordenes/' + m.ordenAbiertaId + '/anular', 'Anular orden', 'btn-mesa btn-anular'));
         }
+        actualizarTiempo(card);
         return card;
     }
 
@@ -114,7 +205,10 @@
         if (!mesa) return;
         const actual = document.querySelector('[data-mesa-id="' + CSS.escape(String(mesa.id)) + '"]');
         if (actual) actual.replaceWith(renderMesa(mesa));
+        actualizarFiltros();
     }
+    document.querySelectorAll('.mesa-card[data-inicio-epoch-ms]:not([data-inicio-epoch-ms=""])').forEach(actualizarTiempo);
+    actualizarFiltros();
 
     function conectar() {
         const stomp = Stomp.over(new SockJS('/ws'));
