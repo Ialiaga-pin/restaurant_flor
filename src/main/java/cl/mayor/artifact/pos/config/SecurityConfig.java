@@ -25,7 +25,7 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http, UsuarioRepository usuarios) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/ws/**", "/health", "/login", "/css/**", "/favicon.ico").permitAll()
+                        .requestMatchers("/ws/**", "/health", "/login", "/css/**", "/js/**", "/favicon.ico").permitAll()
                         .requestMatchers("/mod/**").hasRole("MOD")          // zona exclusiva del MOD
                         .requestMatchers("/camarero/**").hasAnyRole("CAMARERO", "MOD")
                         .anyRequest().authenticated())
