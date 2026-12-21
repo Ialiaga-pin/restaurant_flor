@@ -33,6 +33,24 @@
     <p class="login-msg error" th:if="${param.error}">Usuario o contraseña incorrectos.</p>
     <p class="login-msg ok" th:if="${param.logout}">Sesión cerrada. ¡Buen turno!</p>
 </main>
+<div class="session-transition" id="session-transition" aria-hidden="true">
+    <div class="transition-brand">
+        <svg class="transition-flower" viewBox="0 0 100 100" aria-hidden="true">
+            <g class="flower-petals" fill="currentColor">
+                <ellipse cx="50" cy="28" rx="10" ry="19"/>
+                <ellipse cx="50" cy="28" rx="10" ry="19" transform="rotate(72 50 50)"/>
+                <ellipse cx="50" cy="28" rx="10" ry="19" transform="rotate(144 50 50)"/>
+                <ellipse cx="50" cy="28" rx="10" ry="19" transform="rotate(216 50 50)"/>
+                <ellipse cx="50" cy="28" rx="10" ry="19" transform="rotate(288 50 50)"/>
+            </g>
+            <circle class="flower-center" cx="50" cy="50" r="8"/>
+        </svg>
+        <span class="transition-name">Flor de Delicias</span>
+        <span class="transition-subtitle">Banquetería</span>
+        <span class="transition-message" id="transition-message">Preparando tu turno</span>
+    </div>
+</div>
+<script th:src="@{/js/session-transition.js}"></script>
 <script>
     const campoClaveLogin = document.getElementById('password');
     const botonClaveLogin = document.getElementById('mostrar-clave-login');

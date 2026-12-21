@@ -58,6 +58,33 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .login-msg { margin-top: 14px; text-align: center; font-size: .9rem; }
 .login-msg.error { color: var(--error); }
 .login-msg.ok { color: var(--primario); }
+.session-transition { position: fixed; z-index: 10000; inset: 0; display: grid; place-items: center; padding: 24px; background: var(--cream); color: var(--espresso); opacity: 0; visibility: hidden; }
+.session-transition.is-visible { opacity: 1; visibility: visible; transition: opacity .25s ease; }
+.session-transition.is-done { opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s .35s; }
+.transition-brand { display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center; }
+.transition-flower { width: clamp(88px, 20vw, 132px); color: var(--terracotta); overflow: visible; }
+.flower-petals { transform-box: fill-box; transform-origin: center; }
+.flower-center { fill: var(--butter); transform-box: fill-box; transform-origin: center; }
+.transition-name { margin-top: 8px; font: italic 600 clamp(1.8rem, 7vw, 2.7rem)/1.05 "Brush Script MT", "Segoe Script", cursive; }
+.transition-subtitle { color: #547B68; font-size: .76rem; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+.transition-message { margin-top: 16px; color: #625B57; font-size: .9rem; }
+.session-transition.is-entering .flower-petals { animation: flower-open .85s cubic-bezier(.2,.75,.25,1) both; }
+.session-transition.is-loading .transition-flower { animation: flower-turn 1.8s linear infinite; }
+.session-transition.is-entering .flower-center { animation: flower-center .35s .55s ease-out both; }
+.session-transition.is-entering .transition-name { animation: transition-rise .5s .3s ease-out both; }
+.session-transition.is-entering .transition-subtitle { animation: transition-rise .5s .42s ease-out both; }
+.session-transition.is-exiting .flower-petals { animation: flower-close .8s cubic-bezier(.6,0,.8,.3) both; }
+.session-transition.is-exiting .flower-center { animation: flower-center-close .4s ease-in both; }
+.session-transition.is-exiting .transition-name,
+.session-transition.is-exiting .transition-subtitle,
+.session-transition.is-exiting .transition-message { animation: transition-fade .45s ease-in both; }
+@keyframes flower-open { from { opacity: .3; transform: scale(.18) rotate(-35deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes flower-close { from { opacity: 1; transform: scale(1) rotate(0); } to { opacity: .2; transform: scale(.15) rotate(35deg); } }
+@keyframes flower-center { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: scale(1); } }
+@keyframes flower-center-close { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.2); } }
+@keyframes transition-rise { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes transition-fade { to { opacity: 0; transform: translateY(-7px); } }
+@keyframes flower-turn { to { transform: rotate(360deg); } }
 .perfil-main { padding: 20px 16px; }
 .perfil-card { width: 100%; max-width: 560px; margin: 0 auto; padding: 22px; background: var(--tarjeta); border-radius: 16px; }
 .perfil-card h1 { font-size: 1.4rem; }

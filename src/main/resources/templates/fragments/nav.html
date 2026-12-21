@@ -59,6 +59,24 @@
     <form th:action="@{/logout}" method="post">
         <button class="btn-salir" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Cerrar sesión</button>
     </form>
+    <div class="session-transition" id="session-transition" aria-hidden="true">
+        <div class="transition-brand">
+            <svg class="transition-flower" viewBox="0 0 100 100" aria-hidden="true">
+                <g class="flower-petals" fill="currentColor">
+                    <ellipse cx="50" cy="28" rx="10" ry="19"/>
+                    <ellipse cx="50" cy="28" rx="10" ry="19" transform="rotate(72 50 50)"/>
+                    <ellipse cx="50" cy="28" rx="10" ry="19" transform="rotate(144 50 50)"/>
+                    <ellipse cx="50" cy="28" rx="10" ry="19" transform="rotate(216 50 50)"/>
+                    <ellipse cx="50" cy="28" rx="10" ry="19" transform="rotate(288 50 50)"/>
+                </g>
+                <circle class="flower-center" cx="50" cy="50" r="8"/>
+            </svg>
+            <span class="transition-name">Flor de Delicias</span>
+            <span class="transition-subtitle">Banquetería</span>
+            <span class="transition-message" id="transition-message">Cerrando tu turno</span>
+        </div>
+    </div>
+    <script src="/js/session-transition.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
     <div th:if="${usuario.rol == 'MOD'}" id="solicitudes-toast" class="toast-zone" aria-live="polite"></div>
