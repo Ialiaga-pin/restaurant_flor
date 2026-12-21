@@ -12,6 +12,8 @@
 <body class="app-body">
 <a class="sr-only sr-focus" href="#contenido">Saltar al contenido</a>
 <div th:replace="~{fragments/nav :: nav(${usuario}, 'mesas')}"></div>
+<p id="realtime-status" class="connection-status" role="status" aria-live="polite" data-estado="conectando">Conectando a actualizaciones en vivo…</p>
+<p id="orden-cambios-status" class="sr-only" role="status" aria-live="polite"></p>
 <div class="orden-bar">
     <h1>Mesa <span th:text="${orden.mesaNumero}">1</span></h1>
     <span class="orden-total" aria-live="polite" aria-atomic="true">$<span th:text="${orden.total}">0</span></span>
@@ -199,10 +201,21 @@
         return row;
     }
 
-    function renderLineas(orden) {
+    let ordenPendiente = null;
+    const seccionLineas = document.querySelector('.lineas');
+    const estadoCambiosOrden = document.getElementById('orden-cambios-status');
+
+    function renderLineas(orden, forzar = false) {
+        if (!forzar && seccionLineas.contains(document.activeElement)) {
+            ordenPendiente = orden;
+            estadoCambiosOrden.textContent = 'Llegaron cambios en la orden. Termina la edición actual para mostrarlos.';
+            return;
+        }
+        ordenPendiente = null;
+        estadoCambiosOrden.textContent = '';
         ordenAbierta = orden.estado === 'ABIERTA';
         document.querySelector('.orden-total span').textContent = orden.total;
-        const section = document.querySelector('.lineas');
+        const section = seccionLineas;
         section.replaceChildren();
         const title = document.createElement('h2');
         title.textContent = 'En la orden';
@@ -220,6 +233,10 @@
             card.querySelector('.btn-agregar').disabled = disabled;
         });
     }
+
+    seccionLineas.addEventListener('focusout', () => setTimeout(() => {
+        if (ordenPendiente && !seccionLineas.contains(document.activeElement)) renderLineas(ordenPendiente, true);
+    }, 0));
 
     function renderCatalogo(list) {
         const grid = document.querySelector('.catalogo-grid');
@@ -265,12 +282,12 @@
     }
 
     window.posTrasAccion = (result, form) => {
-        if (result.orden) renderLineas(result.orden);
+        if (result.orden) renderLineas(result.orden, true);
         if (result.stock) aplicarStock(result.stock);
         if (form?.classList.contains('precio-directo')) {
             fetch('/camarero/ordenes/' + ordenId + '/vista')
                 .then(response => response.ok ? response.json() : null)
-                .then(orden => { if (orden) renderLineas(orden); });
+                .then(orden => { if (orden) renderLineas(orden, true); });
         }
         if (form?.action.includes('/solicitudes')) {
             const details = form.closest('.precio-special');
@@ -286,6 +303,7 @@
         const stomp = Stomp.over(new SockJS('/ws'));
         stomp.debug = () => {};
         stomp.connect({}, () => {
+            actualizarConexionTiempoReal('conectado', 'Conectado. Orden, stock y catálogo se actualizan en tiempo real.');
             stomp.subscribe('/tema/catalogo', message => renderCatalogo(JSON.parse(message.body)));
             fetch('/camarero/ordenes/' + ordenId + '/vista')
                 .then(response => response.ok ? response.json() : null)
@@ -298,7 +316,10 @@
             stomp.subscribe('/tema/sistema', message => {
                 if (JSON.parse(message.body).tipo === 'CIERRE') location.reload();
             });
-        }, () => setTimeout(conectar, 3000));
+        }, () => {
+            actualizarConexionTiempoReal('reconectando', 'Sin conexión en tiempo real. Reintentando; verifica el stock antes de agregar.');
+            setTimeout(conectar, 3000);
+        });
     }
     conectar();
 </script>

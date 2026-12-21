@@ -13,6 +13,7 @@
 <a class="sr-only sr-focus" href="#contenido">Saltar al contenido</a>
 <div th:replace="~{fragments/nav :: nav(${usuario}, 'inventario')}"></div>
 <h1 class="page-title">Inventario</h1>
+<p id="realtime-status" class="connection-status" role="status" aria-live="polite" data-estado="conectando">Conectando a actualizaciones en vivo…</p>
 
 <p class="banner error" role="alert" th:if="${error}" th:text="${error}"></p>
 
@@ -56,7 +57,7 @@
 
 <script th:src="@{/js/app.js}"></script>
 <script>
-    function actualizarVariante(s) {
+    function actualizarVariante(s, formActualizado = null) {
         document.querySelectorAll('[data-vid="' + s.varianteId + '"]').forEach(zone => {
             const badge = zone.querySelector('.stock-badge');
             if (badge) badge.textContent = 'actual ' + s.stock;
@@ -68,21 +69,33 @@
                 tog.classList.toggle('btn-anular', s.disponible);
             }
             const nuevo = zone.querySelector('input[name="nuevo"]');
-            if (nuevo) nuevo.value = s.stock;
+            if (nuevo && (!nuevo.dataset.edicionPendiente || formActualizado?.contains(nuevo))) {
+                nuevo.value = s.stock;
+                delete nuevo.dataset.edicionPendiente;
+            }
         });
     }
 
-    window.posTrasAccion = () => {
-        fetch('/mod/inventario/vista').then(r => r.json()).then(list =>
-            list.forEach(v => actualizarVariante({ varianteId: v.id, stock: v.stockActual, disponible: v.disponible })));
+    document.querySelectorAll('input[name="nuevo"]').forEach(input => {
+        input.addEventListener('input', () => { input.dataset.edicionPendiente = 'true'; });
+    });
+
+    window.posTrasAccion = (_result, form) => {
+        return fetch('/mod/inventario/vista').then(r => r.ok ? r.json() : Promise.reject())
+            .then(list => list.forEach(v => actualizarVariante(
+                { varianteId: v.id, stock: v.stockActual, disponible: v.disponible }, form)));
     };
 
     function conectar() {
         const stomp = Stomp.over(new SockJS('/ws'));
         stomp.debug = () => {};
         stomp.connect({}, () => {
+            actualizarConexionTiempoReal('conectado', 'Conectado. El inventario se actualiza en tiempo real.');
             stomp.subscribe('/tema/stock', m => actualizarVariante(JSON.parse(m.body)));
-        }, () => setTimeout(conectar, 3000));
+        }, () => {
+            actualizarConexionTiempoReal('reconectando', 'Sin conexión en tiempo real. Reintentando; conserva los cambios sin guardar.');
+            setTimeout(conectar, 3000);
+        });
     }
     conectar();
 </script>

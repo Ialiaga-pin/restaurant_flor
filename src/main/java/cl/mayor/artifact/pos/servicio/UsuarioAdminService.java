@@ -164,8 +164,15 @@ public class UsuarioAdminService {
     }
 
     private void validarClave(String password) {
-        if (password == null || password.length() < 8) {
+        if (password == null || password.codePointCount(0, password.length()) < 8) {
             throw new IllegalArgumentException("La contraseña debe tener al menos 8 caracteres");
+        }
+        boolean mayuscula = password.codePoints().anyMatch(Character::isUpperCase);
+        boolean numero = password.codePoints().anyMatch(Character::isDigit);
+        boolean especial = password.codePoints().anyMatch(cp -> !Character.isLetterOrDigit(cp));
+        if (!mayuscula || !numero || !especial) {
+            throw new IllegalArgumentException(
+                    "La contraseña debe incluir al menos una mayúscula, un número y un carácter especial");
         }
         if (password.getBytes(StandardCharsets.UTF_8).length > MAX_BCRYPT_BYTES) {
             throw new IllegalArgumentException("La contraseña no puede superar 72 bytes UTF-8");

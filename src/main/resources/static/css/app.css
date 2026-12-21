@@ -37,6 +37,9 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     background: #0b1220;
     color: var(--texto);
 }
+.login-password-field { position: relative; display: flex; align-items: center; }
+.login-password-field input { padding-right: 52px; }
+.login-password-field .password-toggle { right: 5px; color: var(--espresso); }
 .btn-primary {
     width: 100%;
     margin-top: 20px;
@@ -84,8 +87,21 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .password-toggle { position: absolute; right: 5px; width: 40px; height: 40px; border: 0; border-radius: 8px; background: transparent; color: #cbd5e1; font-size: 1.2rem; cursor: pointer; }
 .password-toggle:hover { background: #334155; }
 .password-toggle:focus-visible { outline: 2px solid var(--primario); outline-offset: 1px; }
+.password-check-group, .password-admin-group { display: grid; gap: 6px; min-width: 0; }
+.password-check-group { width: 100%; }
+.password-admin-group { flex: 1 1 250px; }
+.password-reset-form { flex-wrap: wrap; }
+.password-reset-form .password-admin-group { flex: 1 1 100%; }
+.password-admin-group .password-field { position: relative; display: flex; align-items: center; width: 100%; }
+.password-admin-group .password-field input { width: 100%; min-width: 0; padding-right: 52px; }
+.password-admin-group .password-toggle { right: 5px; color: var(--espresso); }
+.password-admin-group .password-strength { font-size: .76rem; }
+.password-admin-group .password-strength ul { gap: 3px 11px; font-size: .72rem; }
+.password-check-group .password-strength { padding-left: 1px; }
 .perfil-form small { color: #94a3b8; }
 .perfil-form .btn-primary { margin-top: 14px; }
+.connection-status { display: flex; align-items: center; gap: 6px; margin: 6px clamp(14px, 2.2vw, 30px) 0; color: #426F5B; font-size: .8rem; }
+.connection-status[data-estado="reconectando"] { color: #9B5142; }
 
 .app-body { background: var(--fondo); color: var(--texto); min-height: 100dvh; }
 .page-title { padding: 18px 16px 0; font-size: clamp(1.4rem, 4vw, 1.9rem); letter-spacing: -.02em; }
@@ -431,7 +447,8 @@ button:not(:disabled):hover, .btn-ver:hover, .nav-link:hover { filter: brightnes
     .mesa-numero { font-size: .71rem; letter-spacing: 0; }
     .mesa-tiempo { font-size: .64rem; }
     .mesa-status-pill { padding: 4px 6px; font-size: .61rem; }
-    .mesa-atiende { max-width: 48%; padding: 4px 5px; font-size: .62rem; }
+    .mesa-statusline { align-items: flex-start; flex-direction: column; }
+    .mesa-atiende { max-width: 100%; padding: 4px 5px; font-size: .62rem; white-space: normal; overflow-wrap: anywhere; }
     .mesa-card > form .btn-mesa { min-height: 42px; padding: 7px 4px; font-size: .75rem; line-height: 1.15; }
     .mesa-actions { gap: 4px; }
     .mesa-actions .btn-mesa { min-height: 44px; padding: 6px 3px; font-size: .65rem; }

@@ -23,6 +23,68 @@ function formPos(action, ...kids) {
 window.h = h;
 window.formPos = formPos;
 
+function actualizarConexionTiempoReal(estado, mensaje) {
+    const region = document.getElementById('realtime-status');
+    if (!region) return;
+    region.dataset.estado = estado;
+    region.replaceChildren(posIcon(estado === 'conectado' ? 'check' : 'alert'), document.createTextNode(' ' + mensaje));
+}
+
+const ETIQUETAS_REGLAS_CLAVE = {
+    longitud: 'al menos 8 caracteres',
+    mayuscula: 'una letra mayúscula',
+    numero: 'un número',
+    especial: 'un carácter especial'
+};
+
+function evaluarReglasPassword(input) {
+    const valor = input.value;
+    const resultado = {
+        longitud: [...valor].length >= 8,
+        mayuscula: /\p{Lu}/u.test(valor),
+        numero: /\p{Nd}/u.test(valor),
+        especial: /[^\p{L}\p{Nd}]/u.test(valor)
+    };
+    const grupo = input.closest('[data-password-group]');
+    if (grupo) {
+        const cumplidas = Object.values(resultado).filter(Boolean).length;
+        const barra = grupo.querySelector('[data-strength-bar]');
+        const etiqueta = grupo.querySelector('[data-strength-label]');
+        if (barra) {
+            barra.style.width = `${cumplidas * 25}%`;
+            barra.dataset.nivel = String(cumplidas);
+        }
+        if (etiqueta) etiqueta.textContent = valor.length === 0 ? 'Escribe una contraseña' :
+            cumplidas === 4 ? 'Contraseña segura' : cumplidas >= 3 ? 'Contraseña casi lista' : 'Contraseña débil';
+        grupo.querySelectorAll('[data-regla]').forEach(regla => {
+            regla.classList.toggle('cumplida', resultado[regla.dataset.regla]);
+        });
+        const error = grupo.querySelector('[data-strength-error]');
+        if (error?.dataset.tipo === 'reglas') error.textContent = '';
+    }
+    return resultado;
+}
+
+window.evaluarReglasPassword = evaluarReglasPassword;
+document.addEventListener('input', event => {
+    if (event.target instanceof HTMLInputElement && event.target.matches('[data-password-check]')) {
+        evaluarReglasPassword(event.target);
+    }
+});
+
+document.addEventListener('click', event => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest('.password-toggle[data-password-target]');
+    if (!button) return;
+    const input = document.getElementById(button.dataset.passwordTarget);
+    if (!input) return;
+    const mostrar = input.type === 'password';
+    input.type = mostrar ? 'text' : 'password';
+    button.setAttribute('aria-pressed', String(mostrar));
+    button.setAttribute('aria-label', mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    button.replaceChildren(posIcon(mostrar ? 'eye-off' : 'eye'));
+});
+
 function mostrarError(msg) {
     let banner = document.querySelector('.banner.error');
     if (!banner) {
@@ -159,6 +221,20 @@ document.addEventListener('submit', async event => {
     if (!(form instanceof HTMLFormElement) || !form.matches('form[data-pos]')) return;
     event.preventDefault();
     if (form.dataset.enviando === 'true') return;
+    const claveDebil = [...form.querySelectorAll('[data-password-check]')]
+        .find(input => Object.values(evaluarReglasPassword(input)).some(cumplida => !cumplida));
+    if (claveDebil) {
+        const reglas = evaluarReglasPassword(claveDebil);
+        const faltantes = Object.entries(reglas).filter(([, cumple]) => !cumple)
+            .map(([regla]) => ETIQUETAS_REGLAS_CLAVE[regla]);
+        const error = claveDebil.closest('[data-password-group]')?.querySelector('[data-strength-error]');
+        if (error) {
+            error.dataset.tipo = 'reglas';
+            error.textContent = 'La contraseña debe incluir ' + faltantes.join(', ') + '.';
+        }
+        claveDebil.focus();
+        return;
+    }
     if (form.dataset.confirm && !await confirmarEnApp(form, form.dataset.confirm)) return;
     const body = {};
     new FormData(form).forEach((value, key) => { body[key] = value; });
@@ -201,7 +277,12 @@ document.addEventListener('submit', async event => {
             location.assign('/camarero/ordenes/' + result.ordenId);
             return;
         }
-        if (window.posTrasAccion) await window.posTrasAccion(result, form);
+        const actualizado = window.posTrasAccion ? await window.posTrasAccion(result, form) : true;
+        if (actualizado === false) {
+            estadoGlobal().textContent = 'Acción realizada, pero no se pudo actualizar la vista.';
+            restaurar();
+            return;
+        }
         estadoGlobal().textContent = form.dataset.success || 'Acción completada.';
         restaurar();
     } catch (error) {

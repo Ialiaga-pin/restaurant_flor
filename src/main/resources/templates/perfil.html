@@ -36,30 +36,32 @@
             <label for="claveActual">Contraseña actual o temporal</label>
             <div class="password-field">
                 <input id="claveActual" name="claveActual" type="password" autocomplete="current-password" required>
-                <button class="password-toggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false" aria-controls="claveActual"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></button>
+                <button class="password-toggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false" aria-controls="claveActual" data-password-target="claveActual"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></button>
             </div>
 
             <label for="claveNueva">Nueva contraseña</label>
-            <div class="password-field">
-                <input id="claveNueva" name="claveNueva" type="password" maxlength="72" autocomplete="new-password" required aria-describedby="fuerza-clave">
-                <button class="password-toggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false" aria-controls="claveNueva"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></button>
-            </div>
-            <div class="password-strength" id="fuerza-clave" aria-live="polite">
-                <div class="password-strength-track" aria-hidden="true"><span id="barra-fuerza"></span></div>
-                <strong id="texto-fuerza">Escribe una contraseña nueva</strong>
+            <div class="password-check-group" data-password-group>
+                <div class="password-field">
+                    <input id="claveNueva" name="claveNueva" type="password" maxlength="72" autocomplete="new-password" required aria-describedby="fuerza-clave" data-password-check>
+                    <button class="password-toggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false" aria-controls="claveNueva" data-password-target="claveNueva"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></button>
+                </div>
+                <div class="password-strength" id="fuerza-clave">
+                <div class="password-strength-track" aria-hidden="true"><span id="barra-fuerza" data-strength-bar></span></div>
+                <strong id="texto-fuerza" data-strength-label aria-live="polite">Escribe una contraseña nueva</strong>
                 <ul id="requisitos-clave">
                     <li data-regla="longitud">Al menos 8 caracteres</li>
                     <li data-regla="mayuscula">Una letra mayúscula</li>
                     <li data-regla="numero">Un número</li>
                     <li data-regla="especial">Un carácter especial</li>
                 </ul>
-                <small id="error-clave" class="password-error" role="alert"></small>
+                <small id="error-clave" class="password-error" data-strength-error role="alert"></small>
+                </div>
             </div>
 
             <label for="confirmarClave">Confirma la nueva contraseña</label>
             <div class="password-field">
                 <input id="confirmarClave" name="confirmarClave" type="password" maxlength="72" autocomplete="new-password" required>
-                <button class="password-toggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false" aria-controls="confirmarClave"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></button>
+                <button class="password-toggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false" aria-controls="confirmarClave" data-password-target="confirmarClave"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></button>
             </div>
 
             <button class="btn-primary" type="submit">Guardar cambios</button>
@@ -67,50 +69,22 @@
     </section>
 </main>
 <script>
-    document.querySelectorAll('.password-toggle').forEach(button => {
-        button.addEventListener('click', () => {
-            const input = document.getElementById(button.getAttribute('aria-controls'));
-            const mostrar = input.type === 'password';
-            input.type = mostrar ? 'text' : 'password';
-            button.setAttribute('aria-pressed', String(mostrar));
-            button.setAttribute('aria-label', mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña');
-            button.replaceChildren(posIcon(mostrar ? 'eye-off' : 'eye'));
-        });
-    });
-
     const formularioPerfil = document.querySelector('.perfil-form');
     const claveNueva = document.getElementById('claveNueva');
     const confirmarClave = document.getElementById('confirmarClave');
-    const barraFuerza = document.getElementById('barra-fuerza');
-    const textoFuerza = document.getElementById('texto-fuerza');
     const errorClave = document.getElementById('error-clave');
-    const reglas = [...document.querySelectorAll('#requisitos-clave [data-regla]')];
 
     function evaluarClave() {
-        const valor = claveNueva.value;
-        const resultado = {
-            longitud: [...valor].length >= 8,
-            mayuscula: /\p{Lu}/u.test(valor),
-            numero: /\p{Nd}/u.test(valor),
-            especial: /[^\p{L}\p{N}]/u.test(valor)
-        };
-        const cumplidas = Object.values(resultado).filter(Boolean).length;
-        reglas.forEach(regla => regla.classList.toggle('cumplida', resultado[regla.dataset.regla]));
-        barraFuerza.style.width = `${cumplidas * 25}%`;
-        barraFuerza.dataset.nivel = String(cumplidas);
-        textoFuerza.textContent = valor.length === 0 ? 'Escribe una contraseña nueva' :
-            cumplidas === 4 ? 'Contraseña segura' : cumplidas >= 3 ? 'Contraseña casi lista' : 'Contraseña débil';
-        if (errorClave.dataset.tipo === 'reglas') errorClave.textContent = '';
-        return resultado;
+        return window.evaluarReglasPassword(claveNueva);
     }
 
-    claveNueva.addEventListener('input', evaluarClave);
     confirmarClave.addEventListener('input', () => {
         if (errorClave.dataset.tipo === 'confirmacion') errorClave.textContent = '';
     });
     formularioPerfil.addEventListener('submit', event => {
         const resultado = evaluarClave();
-        const faltantes = reglas.filter(regla => !resultado[regla.dataset.regla]).map(regla => regla.textContent.trim());
+        const etiquetas = { longitud: '8 caracteres', mayuscula: 'una mayúscula', numero: 'un número', especial: 'un carácter especial' };
+        const faltantes = Object.entries(resultado).filter(([, cumple]) => !cumple).map(([regla]) => etiquetas[regla]);
         if (faltantes.length) {
             event.preventDefault();
             errorClave.dataset.tipo = 'reglas';

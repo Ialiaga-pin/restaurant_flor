@@ -62,7 +62,7 @@ public class PerfilService {
     }
 
     private void validarClave(String clave) {
-        if (clave == null || clave.length() < 8) {
+        if (clave == null || clave.codePointCount(0, clave.length()) < 8) {
             throw new IllegalArgumentException("La contraseña nueva debe tener al menos 8 caracteres");
         }
         boolean mayuscula = clave.codePoints().anyMatch(Character::isUpperCase);

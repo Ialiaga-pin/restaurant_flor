@@ -22,8 +22,10 @@
                autocomplete="username" required autofocus>
 
         <label for="password">Contraseña</label>
-        <input id="password" name="password" type="password"
-               autocomplete="current-password" required>
+        <div class="login-password-field">
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <button class="password-toggle" id="mostrar-clave-login" type="button" aria-label="Mostrar contraseña" aria-pressed="false" aria-controls="password"></button>
+        </div>
 
         <button type="submit" class="btn-primary">Entrar al turno</button>
     </form>
@@ -31,5 +33,34 @@
     <p class="login-msg error" th:if="${param.error}">Usuario o contraseña incorrectos.</p>
     <p class="login-msg ok" th:if="${param.logout}">Sesión cerrada. ¡Buen turno!</p>
 </main>
+<script>
+    const campoClaveLogin = document.getElementById('password');
+    const botonClaveLogin = document.getElementById('mostrar-clave-login');
+    function iconoClaveLogin(mostrar) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.classList.add('icon');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        const trazo = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        trazo.setAttribute('d', mostrar
+            ? 'm3 3 18 18M10.6 5.2A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a15 15 0 0 1-3.1 3.8M6.2 6.2C3.4 8 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4-.8M9.9 9.9a3 3 0 0 0 4.2 4.2'
+            : 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z');
+        svg.append(trazo);
+        if (!mostrar) {
+            const iris = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            iris.setAttribute('cx', '12'); iris.setAttribute('cy', '12'); iris.setAttribute('r', '3');
+            svg.append(iris);
+        }
+        return svg;
+    }
+    botonClaveLogin.append(iconoClaveLogin(false));
+    botonClaveLogin.addEventListener('click', () => {
+        const mostrar = campoClaveLogin.type === 'password';
+        campoClaveLogin.type = mostrar ? 'text' : 'password';
+        botonClaveLogin.setAttribute('aria-pressed', String(mostrar));
+        botonClaveLogin.setAttribute('aria-label', mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña');
+        botonClaveLogin.replaceChildren(iconoClaveLogin(mostrar));
+    });
+</script>
 </body>
 </html>

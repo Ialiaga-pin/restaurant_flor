@@ -19,8 +19,19 @@
     <form data-pos th:action="@{/mod/usuarios/crear}" method="post" class="form-crear">
         <input class="cant" type="text" name="username" required minlength="3" maxlength="50"
                placeholder="usuario" aria-label="Nombre de usuario nuevo" autocomplete="off">
-        <input class="cant" type="password" name="password" required minlength="8"
-               placeholder="clave (8+)" aria-label="Contraseña inicial" autocomplete="new-password">
+        <div class="password-admin-group" data-password-group>
+            <div class="password-field">
+                <input class="cant" id="clave-usuario-nuevo" type="password" name="password" required maxlength="72"
+                       placeholder="Contraseña inicial" aria-label="Contraseña inicial" aria-describedby="clave-usuario-nuevo-ayuda" autocomplete="new-password" data-password-check>
+                <button class="password-toggle" type="button" data-password-target="clave-usuario-nuevo" aria-controls="clave-usuario-nuevo" aria-label="Mostrar contraseña" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></button>
+            </div>
+            <div class="password-strength">
+                <div class="password-strength-track" aria-hidden="true"><span data-strength-bar></span></div>
+                <strong data-strength-label>Escribe una contraseña</strong>
+                <ul id="clave-usuario-nuevo-ayuda"><li data-regla="longitud">8 caracteres</li><li data-regla="mayuscula">Una mayúscula</li><li data-regla="numero">Un número</li><li data-regla="especial">Un carácter especial</li></ul>
+                <small class="password-error" data-strength-error role="alert"></small>
+            </div>
+        </div>
         <select class="cant" name="rol" aria-label="Rol del usuario nuevo">
             <option value="CAMARERO">CAMARERO</option>
             <option value="MOD">MOD</option>
@@ -29,6 +40,7 @@
     </form>
 
     <h2>Equipo</h2>
+    <p id="usuarios-estado" class="catalogo-estado" role="status" aria-live="polite">Lista cargada.</p>
     <div class="catalogo-grid" id="lista-usuarios">
         <div class="var-card" th:each="u : ${usuarios}" th:data-uid="${u.id}" th:data-huella="${u.huella}">
             <span class="var-nombre" th:text="${u.username}">user</span>
@@ -47,10 +59,22 @@
                 <button class="btn-agregar" type="submit" th:disabled="${u.id == usuario.id}">Renombrar</button>
             </form>
             <form data-pos th:attr="data-confirm=${'Se cambiará la contraseña de ' + u.username + '. La contraseña anterior dejará de funcionar. ¿Continuar?'}"
-                  th:action="@{/mod/usuarios/{id}/reset(id=${u.id})}" method="post">
-                <input class="cant" type="password" name="password" minlength="8" required
-                       placeholder="Nueva clave" th:aria-label="'Nueva contraseña para ' + ${u.username}"
-                       autocomplete="new-password">
+                  th:action="@{/mod/usuarios/{id}/reset(id=${u.id})}" method="post" class="password-reset-form">
+                <div class="password-admin-group" data-password-group>
+                    <div class="password-field">
+                        <input class="cant" th:id="${'clave-reset-' + u.id}" type="password" name="password" maxlength="72" required
+                               placeholder="Nueva clave" th:aria-label="'Nueva contraseña para ' + ${u.username}"
+                               th:attr="aria-describedby=${'clave-reset-' + u.id + '-ayuda'}" autocomplete="new-password" data-password-check>
+                        <button class="password-toggle" type="button" th:attr="data-password-target=${'clave-reset-' + u.id},aria-controls=${'clave-reset-' + u.id}"
+                                th:aria-label="'Mostrar contraseña para ' + ${u.username}" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></button>
+                    </div>
+                    <div class="password-strength">
+                        <div class="password-strength-track" aria-hidden="true"><span data-strength-bar></span></div>
+                        <strong data-strength-label>Escribe una contraseña</strong>
+                        <ul th:id="${'clave-reset-' + u.id + '-ayuda'}"><li data-regla="longitud">8 caracteres</li><li data-regla="mayuscula">Una mayúscula</li><li data-regla="numero">Un número</li><li data-regla="especial">Un carácter especial</li></ul>
+                        <small class="password-error" data-strength-error role="alert"></small>
+                    </div>
+                </div>
                 <button class="btn-agregar" type="submit">Resetear</button>
             </form>
             <form data-pos th:attr="data-confirm=${u.activo ? 'Se desactivará el acceso de ' + u.username + '. ¿Continuar?' : 'Se reactivará el acceso de ' + u.username + '. ¿Continuar?'}"
@@ -83,6 +107,49 @@
         form.action = url;
         form.method = 'post';
         return form;
+    }
+
+    function grupoPassword(id, ariaLabel, placeholder) {
+        const group = document.createElement('div');
+        group.className = 'password-admin-group';
+        group.dataset.passwordGroup = '';
+        const field = document.createElement('div');
+        field.className = 'password-field';
+        const input = document.createElement('input');
+        input.className = 'cant';
+        input.id = id;
+        input.type = 'password';
+        input.name = 'password';
+        input.maxLength = 72;
+        input.required = true;
+        input.placeholder = placeholder;
+        input.autocomplete = 'new-password';
+        input.dataset.passwordCheck = '';
+        input.setAttribute('aria-describedby', id + '-ayuda');
+        input.setAttribute('aria-label', ariaLabel);
+        const toggle = document.createElement('button');
+        toggle.className = 'password-toggle';
+        toggle.type = 'button';
+        toggle.dataset.passwordTarget = id;
+        toggle.setAttribute('aria-controls', id);
+        toggle.setAttribute('aria-label', 'Mostrar contraseña');
+        toggle.setAttribute('aria-pressed', 'false');
+        toggle.append(posIcon('eye'));
+        field.append(input, toggle);
+
+        const meter = document.createElement('div');
+        meter.className = 'password-strength';
+        meter.append(h('div', { class: 'password-strength-track', 'aria-hidden': 'true' },
+                h('span', { 'data-strength-bar': '' })),
+            h('strong', { 'data-strength-label': '', text: 'Escribe una contraseña' }),
+            h('ul', { id: id + '-ayuda' },
+                h('li', { 'data-regla': 'longitud', text: '8 caracteres' }),
+                h('li', { 'data-regla': 'mayuscula', text: 'Una mayúscula' }),
+                h('li', { 'data-regla': 'numero', text: 'Un número' }),
+                h('li', { 'data-regla': 'especial', text: 'Un carácter especial' })),
+            h('small', { class: 'password-error', 'data-strength-error': '', role: 'alert' }));
+        group.append(field, meter);
+        return group;
     }
 
     function renderUsuario(usuario) {
@@ -124,18 +191,12 @@
         rename.append(username, renameButton);
 
         const reset = formulario('/mod/usuarios/' + encodeURIComponent(usuario.id) + '/reset');
-        const password = document.createElement('input');
-        password.className = 'cant';
-        password.type = 'password';
-        password.name = 'password';
-        password.minLength = 8;
-        password.required = true;
-        password.placeholder = 'Nueva clave';
-        password.autocomplete = 'new-password';
-        password.setAttribute('aria-label', 'Nueva contraseña para ' + usuario.username);
+        reset.className = 'password-reset-form';
+        const passwordGroup = grupoPassword('clave-reset-' + usuario.id,
+            'Nueva contraseña para ' + usuario.username, 'Nueva contraseña');
         const resetButton = texto('button', 'btn-agregar', 'Resetear');
         resetButton.type = 'submit';
-        reset.append(password, resetButton);
+        reset.append(passwordGroup, resetButton);
 
         const toggle = formulario('/mod/usuarios/' + encodeURIComponent(usuario.id) + '/toggle');
         const toggleButton = texto('button', 'btn-mesa' + (usuario.activo ? ' btn-anular' : ''),
@@ -163,14 +224,34 @@
         button.replaceChildren(posIcon(huella.hidden ? 'eye' : 'eye-off'));
     });
 
+    function refrescarUsuarios() {
+        const estado = document.getElementById('usuarios-estado');
+        const lista = document.getElementById('lista-usuarios');
+        lista.setAttribute('aria-busy', 'true');
+        estado.textContent = 'Actualizando la lista de usuarios…';
+        return fetch('/mod/usuarios/vista')
+            .then(response => response.ok ? response.json() : Promise.reject())
+            .then(usuarios => {
+                lista.replaceChildren(...usuarios.map(renderUsuario));
+                estado.textContent = 'Lista actualizada.';
+            })
+            .catch(() => {
+                estado.replaceChildren(document.createTextNode('No se pudo actualizar la lista. Las cuentas visibles se mantienen. '));
+                const retry = document.createElement('button');
+                retry.type = 'button';
+                retry.className = 'btn-reintentar';
+                retry.textContent = 'Reintentar';
+                retry.addEventListener('click', refrescarUsuarios);
+                estado.append(retry);
+                return false;
+            })
+            .finally(() => lista.removeAttribute('aria-busy'));
+    }
+
     window.posTrasAccion = (_result, form) => {
         const password = form?.querySelector('input[type="password"]');
         if (password) password.value = '';
-        fetch('/mod/usuarios/vista')
-            .then(response => response.ok ? response.json() : [])
-            .then(usuarios => {
-                document.getElementById('lista-usuarios').replaceChildren(...usuarios.map(renderUsuario));
-            });
+        return refrescarUsuarios();
     };
 </script>
 </body>
