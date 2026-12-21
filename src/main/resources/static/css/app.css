@@ -436,6 +436,41 @@ button:not(:disabled):hover, .btn-ver:hover, .nav-link:hover { filter: brightnes
     .mesa-actions { gap: 4px; }
     .mesa-actions .btn-mesa { min-height: 44px; padding: 6px 3px; font-size: .65rem; }
 }
+
+/* Iconos y detalles visuales compartidos */
+.icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.icon { display: inline-block; width: 1.15em; height: 1.15em; flex: 0 0 auto; vertical-align: -.2em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nav-link, .nav-user, .nav-avatar, .mesa-numero, .mesa-status-pill, .mesa-atiende, .panel-menu .btn-mesa, .precio-special summary, .btn-step, .btn-quitar { display: inline-flex; align-items: center; gap: .5em; }
+.nav-avatar { justify-content: center; }
+.mesas-search > .icon { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); color: #766C65; }
+.mesa-status-pill { gap: 5px; }
+.btn-step, .btn-quitar { justify-content: center; }
+.precio-special summary { justify-content: center; }
+body.app-body, body.login-body {
+    background-color: var(--cream);
+    background-image:
+        radial-gradient(ellipse at 4% 8%, rgba(224,122,95,.12), transparent 34%),
+        radial-gradient(ellipse at 96% 88%, rgba(129,178,154,.15), transparent 30%),
+        radial-gradient(rgba(61,45,38,.045) .7px, transparent .9px);
+    background-size: auto, auto, 22px 22px;
+    background-attachment: fixed;
+}
+.mesa-card { animation: surface-enter .32s cubic-bezier(.2,.7,.25,1) both; }
+.toast { animation: toast-enter .24s cubic-bezier(.2,.7,.25,1) both; }
+.pos-confirm-dialog[open] { animation: dialog-enter .18s ease-out both; }
+form[aria-busy="true"] button[type="submit"]::after {
+    content: ""; display: inline-block; width: .9em; height: .9em; margin-left: .55em;
+    border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+    vertical-align: -.12em; animation: spin .7s linear infinite;
+}
+button:not(:disabled):active, .nav-link:active { transform: translateY(1px) scale(.985); }
+@keyframes surface-enter { from { opacity: .72; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes toast-enter { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes dialog-enter { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
 .nav-user { display: inline-flex; align-items: center; gap: 6px; }
 .nav-avatar { width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 50%; background: rgba(253,248,242,.12); }
 .nav-link[aria-current="page"] { background: var(--cream); color: var(--espresso); box-shadow: inset 0 -3px 0 var(--sage); }

@@ -29,15 +29,15 @@
 
     <p id="correo-prueba-estado" class="correo-prueba-estado" role="status" aria-live="polite"></p>
     <div class="panel-menu">
-        <a class="btn-mesa btn-ver" th:href="@{/mod/cierre/csv}">⬇️ Descargar CSV (Excel)</a>
+        <a class="btn-mesa btn-ver" th:href="@{/mod/cierre/csv}"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Descargar CSV (Excel)</a>
         <p class="correo-prueba-ayuda">Prueba el correo con el resumen y el CSV de hoy. No cierra el día ni modifica las órdenes.</p>
         <form data-pos data-confirm="Se enviará un correo de prueba con el resumen y CSV de hoy. No se cerrará el día. ¿Continuar?"
               th:action="@{/mod/cierre/correo-prueba}" method="post">
-            <button class="btn-mesa" type="submit">✉️ Enviar correo de prueba</button>
+            <button class="btn-mesa" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg> Enviar correo de prueba</button>
         </form>
         <form data-pos data-confirm="¿Cerrar el día? Se purgan las órdenes cerradas y se liberan las mesas."
               th:action="@{/mod/cierre/ejecutar}" method="post">
-            <button class="btn-mesa btn-cobrar" type="submit">🌙 Cerrar día</button>
+            <button class="btn-mesa btn-cobrar" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg> Cerrar día</button>
         </form>
     </div>
 </main>

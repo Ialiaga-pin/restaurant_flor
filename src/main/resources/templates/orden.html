@@ -29,22 +29,22 @@
                 <span class="linea-ctrl">
                     <form data-pos th:action="@{/camarero/ordenes/{o}/items/{d}/menos(o=${orden.id},d=${l.id})}" method="post">
                         <button class="btn-step" type="submit" th:disabled="${orden.estado != 'ABIERTA'}"
-                                th:aria-label="${'Quitar una unidad de ' + l.nombre}">−</button>
+                                th:aria-label="${'Quitar una unidad de ' + l.nombre}"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
                     </form>
                     <span class="linea-cant" th:text="${l.cantidad}">1</span>
                     <form data-pos th:action="@{/camarero/ordenes/{o}/items/{d}/mas(o=${orden.id},d=${l.id})}" method="post">
                         <button class="btn-step" type="submit" th:disabled="${orden.estado != 'ABIERTA'}"
-                                th:aria-label="${'Agregar una unidad de ' + l.nombre}">+</button>
+                                th:aria-label="${'Agregar una unidad de ' + l.nombre}"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
                     </form>
                     <form data-pos data-pending="Quitando producto…"
                           th:attr="data-confirm=${'Se quitarán todas las unidades de ' + l.nombre + ' de esta cuenta y volverán al stock. ¿Continuar?'}"
                           th:action="@{/camarero/ordenes/{o}/items/{d}/quitar(o=${orden.id},d=${l.id})}" method="post">
                         <button class="btn-quitar" type="submit" th:disabled="${orden.estado != 'ABIERTA'}"
-                                th:aria-label="${'Eliminar ' + l.nombre + ' de la orden'}">🗑</button>
+                                th:aria-label="${'Eliminar ' + l.nombre + ' de la orden'}"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button>
                     </form>
                 </span>
                 <details class="precio-special" th:if="${orden.estado == 'ABIERTA' and !esMod}">
-                    <summary aria-label="Solicitar precio especial">💲</summary>
+                    <summary aria-label="Solicitar precio especial"><svg class="icon" aria-hidden="true"><use href="#i-price"/></svg></summary>
                     <form data-pos th:action="@{/camarero/ordenes/{id}/solicitudes(id=${orden.id})}" method="post">
                         <input type="hidden" name="detalleId" th:value="${l.id}">
                         <input class="cant" type="number" step="0.01" min="0.01" name="precioNuevo" required
@@ -103,7 +103,8 @@
         const button = document.createElement('button');
         button.className = clase;
         button.type = 'submit';
-        button.textContent = etiqueta;
+        if (etiqueta instanceof Node) button.append(etiqueta);
+        else button.textContent = etiqueta;
         button.setAttribute('aria-label', ariaLabel);
         button.disabled = !ordenAbierta;
         form.append(button);
@@ -122,14 +123,14 @@
         const controls = document.createElement('span');
         controls.className = 'linea-ctrl';
         const base = '/camarero/ordenes/' + ordenId + '/items/' + linea.id;
-        controls.append(formAccion(base + '/menos', '−', 'btn-step', 'Quitar una unidad de ' + linea.nombre));
+        controls.append(formAccion(base + '/menos', posIcon('minus'), 'btn-step', 'Quitar una unidad de ' + linea.nombre));
         const cantidad = document.createElement('span');
         cantidad.className = 'linea-cant';
         cantidad.textContent = linea.cantidad;
         cantidad.setAttribute('aria-label', 'cantidad');
         controls.append(cantidad);
-        controls.append(formAccion(base + '/mas', '+', 'btn-step', 'Agregar una unidad de ' + linea.nombre));
-        controls.append(formAccion(base + '/quitar', '🗑', 'btn-quitar', 'Eliminar ' + linea.nombre + ' de la orden',
+        controls.append(formAccion(base + '/mas', posIcon('plus'), 'btn-step', 'Agregar una unidad de ' + linea.nombre));
+        controls.append(formAccion(base + '/quitar', posIcon('trash'), 'btn-quitar', 'Eliminar ' + linea.nombre + ' de la orden',
             'Se quitarán todas las unidades de ' + linea.nombre + ' de esta cuenta y volverán al stock. ¿Continuar?'));
         actions.append(controls);
         if (ordenAbierta && esMod) {
@@ -157,7 +158,7 @@
             const details = document.createElement('details');
             details.className = 'precio-special';
             const summary = document.createElement('summary');
-            summary.textContent = '💲';
+            summary.append(posIcon('price'));
             summary.setAttribute('aria-label', 'Solicitar precio especial');
             const form = document.createElement('form');
             form.dataset.pos = '';

@@ -37,7 +37,7 @@
             <span class="stock-badge" th:text="'último: ' + ${u.ultimoAcceso}">último: nunca</span>
             <span class="clave-linea">
                 <button class="btn-step btn-ver-clave" type="button"
-                        th:aria-label="'Ver huella de clave de ' + ${u.username}">👁</button>
+                        th:aria-label="'Ver huella de clave de ' + ${u.username}"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></button>
                 <span class="clave-huella" hidden>BCrypt irreversible</span>
             </span>
             <form data-pos th:action="@{/mod/usuarios/{id}/renombrar(id=${u.id})}" method="post">
@@ -100,8 +100,9 @@
 
         const clave = document.createElement('span');
         clave.className = 'clave-linea';
-        const verClave = texto('button', 'btn-step btn-ver-clave', '👁');
+        const verClave = texto('button', 'btn-step btn-ver-clave', '');
         verClave.type = 'button';
+        verClave.append(posIcon('eye'));
         verClave.setAttribute('aria-label', 'Ver huella de clave de ' + usuario.username);
         clave.append(verClave, texto('span', 'clave-huella', 'BCrypt irreversible'));
         clave.querySelector('.clave-huella').hidden = true;
@@ -159,7 +160,7 @@
         const huella = card.querySelector('.clave-huella');
         huella.hidden = !huella.hidden;
         huella.textContent = huella.hidden ? 'BCrypt irreversible' : card.dataset.huella;
-        button.textContent = huella.hidden ? '👁' : '🙈';
+        button.replaceChildren(posIcon(huella.hidden ? 'eye' : 'eye-off'));
     });
 
     window.posTrasAccion = (_result, form) => {

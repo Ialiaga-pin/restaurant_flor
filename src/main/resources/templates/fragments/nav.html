@@ -2,33 +2,66 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="es">
 <body>
 <header class="app-header" th:fragment="nav(usuario, pagina)">
+    <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+        <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+        <symbol id="i-table" viewBox="0 0 24 24"><path d="M4 8h16M6 8v12m12-12v12M3 8l1-4h16l1 4M9 12h6"/></symbol>
+        <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 5v9l9 5 9-5V8M12 13v9m-4-16 9 5"/></symbol>
+        <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20 13 13 20a2 2 0 0 1-3 0l-7-7V4h9l8 8a1 1 0 0 1 0 1Z"/><circle cx="8" cy="8" r="1"/></symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/><path d="M16 3v4m-2-2h4"/></symbol>
+        <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.87M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7.87a4 4 0 0 1 0 7.75"/></symbol>
+        <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+        <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 5.2A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a15 15 0 0 1-3.1 3.8M6.2 6.2C3.4 8 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16m-10 4v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></symbol>
+        <symbol id="i-price" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5c-.7-.8-1.8-1.2-3-1.2-1.7 0-3 .9-3 2.2s1.3 2.1 3 2.5 3 1.1 3 2.4-1.3 2.3-3 2.3c-1.2 0-2.4-.5-3.1-1.3M12.5 5.5v13"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24"><path d="m10.3 3.8-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.2l-8-14a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14m-7-7h14"/></symbol>
+        <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4m4-5 5 5 5-5m-5 5V3"/></symbol>
+        <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+        <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3m9-9h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6"/></symbol>
+    </svg>
+    <script>
+        window.posIcon = name => {
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.classList.add('icon');
+            svg.setAttribute('aria-hidden', 'true');
+            svg.setAttribute('focusable', 'false');
+            const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+            use.setAttribute('href', '#i-' + name);
+            svg.append(use);
+            return svg;
+        };
+    </script>
     <a class="brand-badge" th:href="${usuario.rol == 'MOD' ? '/mod/panel' : '/camarero/mesas'}" aria-label="Flor de Delicias Banquetería, ir al inicio">
         <span class="brand-script">Flor de Delicias</span>
         <span class="brand-subtitle">Banquetería</span>
     </a>
     <nav class="nav-principal" aria-label="Navegación principal">
         <a class="nav-link" th:if="${usuario.rol == 'MOD'}" th:href="@{/mod/panel}"
-           th:attr="aria-current=${pagina == 'panel'} ? 'page'">🏠 Panel</a>
+           th:attr="aria-current=${pagina == 'panel'} ? 'page'"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg> Panel</a>
         <a class="nav-link" th:href="@{/camarero/mesas}"
-           th:attr="aria-current=${pagina == 'mesas'} ? 'page'">🍽️ Mesas</a>
+           th:attr="aria-current=${pagina == 'mesas'} ? 'page'"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg> Mesas</a>
         <a class="nav-link" th:if="${usuario.rol == 'MOD'}" th:href="@{/mod/inventario}"
-           th:attr="aria-current=${pagina == 'inventario'} ? 'page'">📦 Inventario</a>
+           th:attr="aria-current=${pagina == 'inventario'} ? 'page'"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg> Inventario</a>
         <a class="nav-link" th:if="${usuario.rol == 'MOD'}" th:href="@{/mod/catalogo}"
-           th:attr="aria-current=${pagina == 'catalogo'} ? 'page'">🏷️ Catálogo</a>
+           th:attr="aria-current=${pagina == 'catalogo'} ? 'page'"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg> Catálogo</a>
         <a class="nav-link" th:if="${usuario.rol == 'MOD'}" th:href="@{/mod/cierre}"
-           th:attr="aria-current=${pagina == 'cierre'} ? 'page'">🌙 Cierre</a>
+           th:attr="aria-current=${pagina == 'cierre'} ? 'page'"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg> Cierre</a>
         <a class="nav-link" th:if="${usuario.rol == 'MOD'}" th:href="@{/mod/usuarios}"
-           th:attr="aria-current=${pagina == 'usuarios'} ? 'page'">👥 Usuarios</a>
+           th:attr="aria-current=${pagina == 'usuarios'} ? 'page'"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg> Usuarios</a>
         <a class="nav-link" th:href="@{/perfil}"
-           th:attr="aria-current=${pagina == 'perfil'} ? 'page'">👤 Perfil</a>
+           th:attr="aria-current=${pagina == 'perfil'} ? 'page'"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Perfil</a>
     </nav>
-    <span class="nav-user"><span class="nav-avatar" aria-hidden="true">👤</span><span th:text="${usuario.username}">user</span></span>
+    <span class="nav-user"><span class="nav-avatar" aria-hidden="true"><svg class="icon"><use href="#i-user"/></svg></span><span th:text="${usuario.username}">user</span></span>
     <form th:action="@{/logout}" method="post">
-        <button class="btn-salir" type="submit">Cerrar sesión</button>
+        <button class="btn-salir" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Cerrar sesión</button>
     </form>
     <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
-    <div th:if="${usuario.rol == 'MOD'}" id="solicitudes-toast" class="toast-zone" aria-live="assertive"></div>
+    <div th:if="${usuario.rol == 'MOD'}" id="solicitudes-toast" class="toast-zone" aria-live="polite"></div>
     <script th:if="${usuario.rol == 'MOD'}">
         function toastSolicitud(s) {
             const existente = [...document.querySelectorAll('.toast')]
@@ -42,7 +75,7 @@
             card.dataset.sol = String(s.id);
 
             const title = document.createElement('strong');
-            title.textContent = `💲 Mesa ${s.mesaNumero} · ${s.lineaNombre}`;
+            title.append(posIcon('price'), document.createTextNode(` Mesa ${s.mesaNumero} · ${s.lineaNombre}`));
             const prices = document.createElement('span');
             prices.textContent = `$${s.precioActual} → $${s.precioNuevo}`;
             const detail = document.createElement('em');

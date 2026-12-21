@@ -13,9 +13,9 @@
 <div th:replace="~{fragments/nav :: nav(${usuario}, 'panel')}"></div>
 <h1 class="page-title">Panel de administración</h1>
 <main class="panel-menu">
-    <a class="btn-mesa" th:href="@{/mod/inventario}">📦 Inventario del día</a>
-    <a class="btn-mesa btn-cobrar" th:href="@{/mod/cierre}">🌙 Cierre de día</a>
-    <a class="btn-mesa btn-primary" th:href="@{/camarero/mesas}">🍽️ Supervisar mesas</a>
+    <a class="btn-mesa" th:href="@{/mod/inventario}"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg> Inventario del día</a>
+    <a class="btn-mesa btn-cobrar" th:href="@{/mod/cierre}"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg> Cierre de día</a>
+    <a class="btn-mesa btn-primary" th:href="@{/camarero/mesas}"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg> Supervisar mesas</a>
 </main>
 <script th:src="@{/js/app.js}"></script>
 </body>

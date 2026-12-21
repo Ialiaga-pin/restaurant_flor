@@ -36,13 +36,13 @@
             <label for="claveActual">Contraseña actual o temporal</label>
             <div class="password-field">
                 <input id="claveActual" name="claveActual" type="password" autocomplete="current-password" required>
-                <button class="password-toggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false" aria-controls="claveActual">◉</button>
+                <button class="password-toggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false" aria-controls="claveActual"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></button>
             </div>
 
             <label for="claveNueva">Nueva contraseña</label>
             <div class="password-field">
                 <input id="claveNueva" name="claveNueva" type="password" maxlength="72" autocomplete="new-password" required aria-describedby="fuerza-clave">
-                <button class="password-toggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false" aria-controls="claveNueva">◉</button>
+                <button class="password-toggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false" aria-controls="claveNueva"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></button>
             </div>
             <div class="password-strength" id="fuerza-clave" aria-live="polite">
                 <div class="password-strength-track" aria-hidden="true"><span id="barra-fuerza"></span></div>
@@ -59,7 +59,7 @@
             <label for="confirmarClave">Confirma la nueva contraseña</label>
             <div class="password-field">
                 <input id="confirmarClave" name="confirmarClave" type="password" maxlength="72" autocomplete="new-password" required>
-                <button class="password-toggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false" aria-controls="confirmarClave">◉</button>
+                <button class="password-toggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false" aria-controls="confirmarClave"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></button>
             </div>
 
             <button class="btn-primary" type="submit">Guardar cambios</button>
@@ -74,7 +74,7 @@
             input.type = mostrar ? 'text' : 'password';
             button.setAttribute('aria-pressed', String(mostrar));
             button.setAttribute('aria-label', mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña');
-            button.textContent = mostrar ? '◎' : '◉';
+            button.replaceChildren(posIcon(mostrar ? 'eye-off' : 'eye'));
         });
     });
 

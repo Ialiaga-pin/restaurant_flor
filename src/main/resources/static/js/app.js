@@ -125,7 +125,7 @@ function confirmarEnApp(form, mensaje) {
         continuar.type = 'button';
         continuar.className = 'btn-mesa';
         const submitter = form.querySelector('button[type="submit"], input[type="submit"]');
-        continuar.textContent = submitter?.textContent.trim() || 'Continuar';
+        continuar.textContent = submitter?.textContent.trim() || submitter?.getAttribute('aria-label') || 'Continuar';
         if (submitter?.classList.contains('btn-anular')) continuar.classList.add('btn-anular');
         else if (submitter?.classList.contains('btn-cobrar')) continuar.classList.add('btn-cobrar');
 
@@ -163,7 +163,14 @@ document.addEventListener('submit', async event => {
     const body = {};
     new FormData(form).forEach((value, key) => { body[key] = value; });
     const submitters = [...form.querySelectorAll('button[type="submit"], input[type="submit"]')];
-    const originalSubmitters = submitters.map(button => ({ button, text: button.textContent, disabled: button.disabled }));
+    const originalSubmitters = submitters.map(button => ({
+        button,
+        contenido: button instanceof HTMLButtonElement
+            ? [...button.childNodes].map(node => node.cloneNode(true))
+            : null,
+        text: button instanceof HTMLButtonElement ? null : button.value,
+        disabled: button.disabled
+    }));
     const mensajePendiente = estadoAccion(form);
     form.dataset.enviando = 'true';
     estadoGlobal().textContent = mensajePendiente;
@@ -175,10 +182,11 @@ document.addEventListener('submit', async event => {
     const restaurar = () => {
         form.removeAttribute('aria-busy');
         delete form.dataset.enviando;
-        originalSubmitters.forEach(({ button, text, disabled }) => {
+        originalSubmitters.forEach(({ button, contenido, text, disabled }) => {
             if (!button.isConnected) return;
             button.disabled = disabled;
-            if (button instanceof HTMLButtonElement) button.textContent = text;
+            if (button instanceof HTMLButtonElement) button.replaceChildren(...contenido);
+            else button.value = text;
         });
     };
     try {

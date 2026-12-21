@@ -25,7 +25,7 @@
     <label class="mesas-search">
         <span class="sr-only">Buscar por número de mesa o garzón</span>
         <input id="buscar-mesa" type="search" placeholder="Buscar mesa o garzón…" autocomplete="off">
-        <span aria-hidden="true">⌕</span>
+        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
     </label>
 </section>
 
@@ -34,13 +34,15 @@
          class="mesa-card" th:attr="data-mesa-id=${m.id},data-estado=${m.estado},data-inicio-epoch-ms=${m.inicioEpochMillis},data-busqueda=${#strings.toLowerCase(m.numero + ' ' + (m.atiende == null ? '' : m.atiende))}"
          th:classappend="'mesa-' + ${#strings.toLowerCase(m.estado)}">
         <div class="mesa-topline">
-            <span class="mesa-numero"><span aria-hidden="true">🪑</span> MESA <span th:text="${m.numero}">1</span></span>
+            <span class="mesa-numero"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg> MESA <span th:text="${m.numero}">1</span></span>
             <span class="mesa-tiempo" th:if="${m.minutosAbierta != null}" th:text="${m.minutosAbierta} + ' min'">45 min</span>
         </div>
         <div class="mesa-statusline">
-            <span class="mesa-status-pill" th:classappend="${m.estado == 'LIBRE'} ? ' status-libre' : ' status-ocupada'"
-                  th:text="${m.estado == 'LIBRE' ? '✓ LIBRE' : (m.estado == 'PENDIENTE_PAGO' ? '▲ PEND. PAGO' : '▲ OCUPADA')}">✓ LIBRE</span>
-            <span class="mesa-atiende" th:if="${m.atiende != null}" th:text="'👤 ' + ${m.atiende}"></span>
+            <span class="mesa-status-pill" th:classappend="${m.estado == 'LIBRE'} ? ' status-libre' : ' status-ocupada'">
+                <svg class="icon" aria-hidden="true"><use th:href="${m.estado == 'LIBRE' ? '#i-check' : '#i-alert'}"/></svg>
+                <span th:text="${m.estado == 'LIBRE' ? 'LIBRE' : (m.estado == 'PENDIENTE_PAGO' ? 'PEND. PAGO' : 'OCUPADA')}">LIBRE</span>
+            </span>
+            <span class="mesa-atiende" th:if="${m.atiende != null}"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> <span th:text="${m.atiende}"></span></span>
         </div>
         <div class="mesa-spacer" aria-hidden="true"></div>
 
@@ -155,7 +157,7 @@
         numero.className = 'mesa-numero';
         const iconoMesa = document.createElement('span');
         iconoMesa.setAttribute('aria-hidden', 'true');
-        iconoMesa.textContent = '🪑';
+        iconoMesa.append(posIcon('table'));
         numero.append(iconoMesa, document.createTextNode(' MESA ' + m.numero));
         topline.append(numero);
         if (m.inicioEpochMillis != null) {
@@ -168,13 +170,14 @@
         statusline.className = 'mesa-statusline';
         const estado = document.createElement('span');
         estado.className = 'mesa-status-pill ' + (m.estado === 'LIBRE' ? 'status-libre' : 'status-ocupada');
-        estado.textContent = m.estado === 'LIBRE' ? '✓ LIBRE' : (m.estado === 'PENDIENTE_PAGO' ? '▲ PEND. PAGO' : '▲ OCUPADA');
+        estado.append(posIcon(m.estado === 'LIBRE' ? 'check' : 'alert'),
+            document.createTextNode(m.estado === 'LIBRE' ? ' LIBRE' : (m.estado === 'PENDIENTE_PAGO' ? ' PEND. PAGO' : ' OCUPADA')));
         statusline.append(estado);
 
         if (m.atiende) {
             const atiende = document.createElement('span');
             atiende.className = 'mesa-atiende';
-            atiende.textContent = '👤 ' + m.atiende;
+            atiende.append(posIcon('user'), document.createTextNode(' ' + m.atiende));
             statusline.append(atiende);
         }
         const spacer = document.createElement('div');
