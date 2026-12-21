@@ -70,6 +70,20 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .perfil-form { display: flex; flex-direction: column; gap: 8px; }
 .perfil-form label { margin-top: 8px; }
 .perfil-form input { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #334155; border-radius: 10px; background: #0b1220; color: var(--texto); font-size: 16px; }
+.perfil-form .password-field { position: relative; display: flex; align-items: center; }
+.perfil-form .password-field input { padding-right: 52px; }
+.password-strength { display: grid; gap: 6px; font-size: .88rem; }
+.password-strength-track { height: 7px; overflow: hidden; border-radius: 999px; background: #475569; }
+.password-strength-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: #ef4444; transition: width .2s ease, background-color .2s ease; }
+.password-strength-track span[data-nivel="2"] { background: #f97316; }
+.password-strength-track span[data-nivel="3"] { background: #eab308; }
+.password-strength-track span[data-nivel="4"] { background: #22c55e; }
+.password-strength ul { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-left: 18px; color: #94a3b8; }
+.password-strength li.cumplida { color: #22c55e; }
+.password-error { min-height: 1em; color: #ef4444 !important; }
+.password-toggle { position: absolute; right: 5px; width: 40px; height: 40px; border: 0; border-radius: 8px; background: transparent; color: #cbd5e1; font-size: 1.2rem; cursor: pointer; }
+.password-toggle:hover { background: #334155; }
+.password-toggle:focus-visible { outline: 2px solid var(--primario); outline-offset: 1px; }
 .perfil-form small { color: #94a3b8; }
 .perfil-form .btn-primary { margin-top: 14px; }
 

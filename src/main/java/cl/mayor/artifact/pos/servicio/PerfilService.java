@@ -65,6 +65,13 @@ public class PerfilService {
         if (clave == null || clave.length() < 8) {
             throw new IllegalArgumentException("La contraseña nueva debe tener al menos 8 caracteres");
         }
+        boolean mayuscula = clave.codePoints().anyMatch(Character::isUpperCase);
+        boolean numero = clave.codePoints().anyMatch(Character::isDigit);
+        boolean especial = clave.codePoints().anyMatch(cp -> !Character.isLetterOrDigit(cp));
+        if (!mayuscula || !numero || !especial) {
+            throw new IllegalArgumentException(
+                    "La contraseña debe incluir al menos una mayúscula, un número y un carácter especial");
+        }
         if (clave.getBytes(StandardCharsets.UTF_8).length > MAX_BCRYPT_BYTES) {
             throw new IllegalArgumentException("La contraseña nueva no puede superar 72 bytes UTF-8");
         }
