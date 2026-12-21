@@ -59,6 +59,11 @@
                         th:classappend="${u.activo} ? 'btn-anular' : ''"
                         th:text="${u.activo} ? 'Desactivar' : 'Activar'">Desactivar</button>
             </form>
+            <form data-pos
+                  th:attr="data-confirm=${'Se eliminará la cuenta ' + u.username + ' de forma permanente. Las órdenes y cierres se conservarán sin asociar a esta cuenta. ¿Continuar?'}"
+                  th:action="@{/mod/usuarios/{id}/eliminar(id=${u.id})}" method="post">
+                <button class="btn-mesa btn-anular" type="submit">Eliminar cuenta</button>
+            </form>
         </div>
     </div>
 </main>
@@ -137,6 +142,12 @@
         toggleButton.type = 'submit';
         toggle.append(toggleButton);
         card.append(clave, rename, reset, toggle);
+        const remove = formulario('/mod/usuarios/' + encodeURIComponent(usuario.id) + '/eliminar');
+        remove.dataset.confirm = 'Se eliminará la cuenta ' + usuario.username + ' de forma permanente. Las órdenes y cierres se conservarán sin asociar a esta cuenta. ¿Continuar?';
+        const removeButton = texto('button', 'btn-mesa btn-anular', 'Eliminar cuenta');
+        removeButton.type = 'submit';
+        remove.append(removeButton);
+        card.append(remove);
         return card;
     }
 

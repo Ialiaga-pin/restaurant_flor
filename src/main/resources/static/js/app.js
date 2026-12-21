@@ -53,7 +53,7 @@ async function posAccion(url, body) {
     });
     if (res.redirected && new URL(res.url).pathname === '/login') {
         location.assign(res.url);
-        return null;
+        return { redirecting: true };
     }
     if (!res.ok) {
         let msg = res.status === 403
@@ -183,6 +183,7 @@ document.addEventListener('submit', async event => {
     };
     try {
         const result = await posAccion(form.action, body);
+        if (result?.redirecting) return;
         if (!result) {
             estadoGlobal().textContent = 'No se completó la acción. Revisa el mensaje de error.';
             restaurar();

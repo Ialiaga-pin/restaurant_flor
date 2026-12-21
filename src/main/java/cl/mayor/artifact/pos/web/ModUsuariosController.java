@@ -4,12 +4,14 @@ import cl.mayor.artifact.pos.dominio.Usuario;
 import cl.mayor.artifact.pos.repositorio.UsuarioRepository;
 import cl.mayor.artifact.pos.servicio.UsuarioAdminService;
 import cl.mayor.artifact.pos.web.dto.UsuarioVista;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-
+import jakarta.servlet.http.HttpServletRequest;
+import java.net.URI;
 import java.util.List;
 
 @Controller
@@ -68,6 +70,18 @@ public class ModUsuariosController {
     @ResponseBody
     public ResponseEntity<Void> toggle(@PathVariable Long id, Authentication auth) {
         servicio.toggle(id, mod(auth).getId());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/{id}/eliminar")
+    @ResponseBody
+    public ResponseEntity<Void> eliminar(@PathVariable Long id, Authentication auth, HttpServletRequest request) {
+        boolean eliminaSesionActual = servicio.eliminar(id, mod(auth).getId());
+        if (eliminaSesionActual) {
+            if (request.getSession(false) != null) request.getSession(false).invalidate();
+            return ResponseEntity.status(HttpStatus.FOUND)
+                    .location(URI.create(request.getContextPath() + "/login")).build();
+        }
         return ResponseEntity.ok().build();
     }
 }

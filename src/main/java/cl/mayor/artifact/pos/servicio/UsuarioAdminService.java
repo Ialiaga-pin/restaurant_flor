@@ -1,7 +1,13 @@
 package cl.mayor.artifact.pos.servicio;
 
 import cl.mayor.artifact.pos.dominio.Usuario;
+import cl.mayor.artifact.pos.dominio.MesaEstado;
+import cl.mayor.artifact.pos.dominio.OrdenEstado;
 import cl.mayor.artifact.pos.repositorio.UsuarioRepository;
+import cl.mayor.artifact.pos.repositorio.OrdenRepository;
+import cl.mayor.artifact.pos.repositorio.CierreDiaRepository;
+import cl.mayor.artifact.pos.repositorio.SolicitudCambioPrecioRepository;
+import cl.mayor.artifact.pos.repositorio.MesaRepository;
 import cl.mayor.artifact.pos.web.dto.UsuarioVista;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,10 +32,20 @@ public class UsuarioAdminService {
 
     private final UsuarioRepository repo;
     private final PasswordEncoder encoder;
+    private final OrdenRepository ordenes;
+    private final CierreDiaRepository cierres;
+    private final SolicitudCambioPrecioRepository solicitudes;
+    private final MesaRepository mesas;
 
-    public UsuarioAdminService(UsuarioRepository repo, PasswordEncoder encoder) {
+    public UsuarioAdminService(UsuarioRepository repo, PasswordEncoder encoder, OrdenRepository ordenes,
+                               CierreDiaRepository cierres, SolicitudCambioPrecioRepository solicitudes,
+                               MesaRepository mesas) {
         this.repo = repo;
         this.encoder = encoder;
+        this.ordenes = ordenes;
+        this.cierres = cierres;
+        this.solicitudes = solicitudes;
+        this.mesas = mesas;
     }
 
     @Transactional(readOnly = true)
@@ -126,6 +142,25 @@ public class UsuarioAdminService {
         usuario.setActivo(!Boolean.TRUE.equals(usuario.getActivo()));
         repo.save(usuario);
         log.info("[USUARIOS] toggle user={} activo={}", usuario.getUsername(), usuario.getActivo());
+    }
+
+    @Transactional
+    public boolean eliminar(Long id, Long modId) {
+        Usuario usuario = repo.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario inexistente"));
+        if (mesas.existsByCamareroAsignado_IdAndEstadoNot(id, MesaEstado.LIBRE)
+                || ordenes.existsByCamarero_IdAndEstado(id, OrdenEstado.ABIERTA)) {
+            throw new IllegalStateException(
+                    "No se puede eliminar esta cuenta mientras tenga una mesa u orden activa. Libera la mesa y vuelve a intentarlo.");
+        }
+        ordenes.quitarCamareroHistorico(id);
+        cierres.quitarModHistorico(id);
+        solicitudes.quitarSolicitanteHistorico(id);
+        solicitudes.quitarResolutorHistorico(id);
+        mesas.liberarAsignacionesUsuario(id);
+        repo.delete(usuario);
+        log.info("[USUARIOS] eliminar user={} id={}", usuario.getUsername(), id);
+        return usuario.getId().equals(modId);
     }
 
     private void validarClave(String password) {

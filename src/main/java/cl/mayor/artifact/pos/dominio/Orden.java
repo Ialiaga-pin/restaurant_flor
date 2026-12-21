@@ -15,8 +15,8 @@ public class Orden {
     @JoinColumn(name = "mesa_id", nullable = false)
     private Mesa mesa;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "camarero_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "camarero_id")
     private Usuario camarero;
 
     @Enumerated(EnumType.STRING)

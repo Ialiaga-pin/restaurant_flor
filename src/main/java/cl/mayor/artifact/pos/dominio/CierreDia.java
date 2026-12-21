@@ -24,8 +24,8 @@ public class CierreDia {
     @Column(name = "cantidad_ordenes_anuladas", nullable = false)
     private Integer ordenesAnuladas;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "mod_cerro_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "mod_cerro_id")
     private Usuario cerradoPor;
 
     @Column(name = "fecha_cierre", nullable = false)

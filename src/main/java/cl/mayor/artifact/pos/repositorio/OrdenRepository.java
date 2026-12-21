@@ -12,6 +12,12 @@ import java.util.Optional;
 import java.util.List;
 
 public interface OrdenRepository extends JpaRepository<Orden, Long> {
+    boolean existsByCamarero_IdAndEstado(Long usuarioId, OrdenEstado estado);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Orden o SET o.camarero = null WHERE o.camarero.id = :usuarioId")
+    int quitarCamareroHistorico(@Param("usuarioId") Long usuarioId);
+
     @EntityGraph(attributePaths = "camarero")
     Optional<Orden> findByMesaIdAndEstado(Long mesaId, OrdenEstado estado);
     List<Orden> findByEstado(OrdenEstado estado);

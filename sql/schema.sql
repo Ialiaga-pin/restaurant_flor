@@ -53,7 +53,7 @@ CREATE TABLE mesas (
 CREATE TABLE ordenes (
                          id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                          mesa_id        BIGINT        NOT NULL REFERENCES mesas(id),
-                         camarero_id    BIGINT        NOT NULL REFERENCES usuarios(id),
+                         camarero_id    BIGINT        REFERENCES usuarios(id),
                          estado         VARCHAR(20)   NOT NULL DEFAULT 'ABIERTA'
                              CHECK (estado IN ('ABIERTA','FINALIZADA','ANULADA')),
                          total          NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (total >= 0),
@@ -110,7 +110,7 @@ CREATE TABLE cierres_dia (
                              cantidad_ordenes_anuladas INTEGER       NOT NULL DEFAULT 0 CHECK (cantidad_ordenes_anuladas >= 0),
                              archivo_excel_path        VARCHAR(255),
                              enviado_email             BOOLEAN       NOT NULL DEFAULT FALSE,
-                             mod_cerro_id              BIGINT        NOT NULL REFERENCES usuarios(id),
+                             mod_cerro_id              BIGINT        REFERENCES usuarios(id),
                              fecha_cierre              TIMESTAMPTZ   NOT NULL DEFAULT NOW()
 );
 
