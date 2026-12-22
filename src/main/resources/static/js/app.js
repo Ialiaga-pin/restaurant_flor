@@ -248,11 +248,13 @@ document.addEventListener('submit', async event => {
         disabled: button.disabled
     }));
     const mensajePendiente = estadoAccion(form);
+    const rutaAccion = new URL(form.action, location.href).pathname;
+    const accionRapidaOrden = /\/items\/\d+\/(mas|menos)$/.test(rutaAccion);
     form.dataset.enviando = 'true';
-    estadoGlobal().textContent = mensajePendiente;
+    if (!accionRapidaOrden) estadoGlobal().textContent = mensajePendiente;
     submitters.forEach(button => {
         button.disabled = true;
-        if (button instanceof HTMLButtonElement) button.textContent = mensajePendiente;
+        if (!accionRapidaOrden && button instanceof HTMLButtonElement) button.textContent = mensajePendiente;
     });
     form.setAttribute('aria-busy', 'true');
     const restaurar = () => {

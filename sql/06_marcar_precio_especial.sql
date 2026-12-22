@@ -1,0 +1,2 @@
+ALTER TABLE detalle_orden
+    ADD COLUMN IF NOT EXISTS precio_especial BOOLEAN NOT NULL DEFAULT FALSE;

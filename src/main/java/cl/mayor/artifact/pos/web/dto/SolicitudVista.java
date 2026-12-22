@@ -9,12 +9,13 @@ public class SolicitudVista {
     private final String lineaNombre;
     private final BigDecimal precioActual;
     private final BigDecimal precioNuevo;
+    private final int cantidad;
     private final String motivo;
     private final String solicitante;
     private final String estado;
 
     public SolicitudVista(Long id, Long ordenId, int mesaNumero, String lineaNombre,
-                          BigDecimal precioActual, BigDecimal precioNuevo,
+                          BigDecimal precioActual, BigDecimal precioNuevo, int cantidad,
                           String motivo, String solicitante, String estado) {
         this.id = id;
         this.ordenId = ordenId;
@@ -22,6 +23,7 @@ public class SolicitudVista {
         this.lineaNombre = lineaNombre;
         this.precioActual = precioActual;
         this.precioNuevo = precioNuevo;
+        this.cantidad = cantidad;
         this.motivo = motivo;
         this.solicitante = solicitante;
         this.estado = estado;
@@ -33,6 +35,7 @@ public class SolicitudVista {
     public String getLineaNombre() { return lineaNombre; }
     public BigDecimal getPrecioActual() { return precioActual; }
     public BigDecimal getPrecioNuevo() { return precioNuevo; }
+    public int getCantidad() { return cantidad; }
     public String getMotivo() { return motivo; }
     public String getSolicitante() { return solicitante; }
     public String getEstado() { return estado; }

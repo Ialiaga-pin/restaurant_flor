@@ -18,6 +18,9 @@ public class SolicitudCambioPrecio {
     @Column(name = "precio_nuevo", nullable = false, precision = 10, scale = 2)
     private BigDecimal precioNuevo;
 
+    @Column(name = "cantidad", nullable = false)
+    private Integer cantidad;
+
     @Column(name = "motivo", length = 200)
     private String motivo;
 
@@ -49,6 +52,8 @@ public class SolicitudCambioPrecio {
     public void setDetalle(DetalleOrden detalle) { this.detalle = detalle; }
     public BigDecimal getPrecioNuevo() { return precioNuevo; }
     public void setPrecioNuevo(BigDecimal precioNuevo) { this.precioNuevo = precioNuevo; }
+    public Integer getCantidad() { return cantidad; }
+    public void setCantidad(Integer cantidad) { this.cantidad = cantidad; }
     public String getMotivo() { return motivo; }
     public void setMotivo(String motivo) { this.motivo = motivo; }
     public SolicitudEstado getEstado() { return estado; }

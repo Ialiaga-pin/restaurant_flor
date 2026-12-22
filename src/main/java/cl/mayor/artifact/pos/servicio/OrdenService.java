@@ -49,7 +49,7 @@ public class OrdenService {
         List<LineaVista> lineas = new ArrayList<>();
         for (DetalleOrden d : detalles.findByOrdenIdOrderByIdAsc(ordenId)) {
             lineas.add(new LineaVista(d.getId(), d.getVariante().getNombreVariante(), d.getCantidad(),
-                    d.getPrecioUnitario(), d.getSubtotal()));
+                    d.getPrecioUnitario(), d.getSubtotal(), d.isPrecioEspecial()));
         }
         return new OrdenVista(o.getId(), o.getMesa().getNumero(), o.getEstado().name(), o.getTotal(), lineas);
     }
@@ -73,7 +73,10 @@ public class OrdenService {
 
         VarianteProducto variante = variantes.findById(varianteId)
                 .orElseThrow(() -> new IllegalArgumentException("Producto inexistente"));
-        DetalleOrden detalle = detalles.findByOrdenIdAndVarianteId(ordenId, varianteId).orElse(null);
+        DetalleOrden detalle = detalles.findByOrdenIdOrderByIdAsc(ordenId).stream()
+                .filter(d -> d.getVariante().getId().equals(varianteId)
+                        && d.getPrecioUnitario().compareTo(variante.getPrecio()) == 0)
+                .findFirst().orElse(null);
         if (detalle != null) {
             detalle.setCantidad(detalle.getCantidad() + cantidad);
             detalle.setSubtotal(detalle.getPrecioUnitario().multiply(BigDecimal.valueOf(detalle.getCantidad())));

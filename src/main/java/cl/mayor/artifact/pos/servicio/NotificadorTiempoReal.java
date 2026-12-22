@@ -46,4 +46,5 @@ public class NotificadorTiempoReal {
     public void solicitudResuelta(SolicitudVista vista) {
         broker.convertAndSend("/tema/solicitudes", (Object) new EventoSolicitud("RESUELTA", vista));
     }
+
 }

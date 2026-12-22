@@ -79,10 +79,11 @@ public class OrdenCamareroController {
     @PostMapping("/ordenes/{id}/solicitudes")
     @ResponseBody
     public ResponseEntity<Void> pedirPrecio(@PathVariable Long id, @RequestParam Long detalleId,
+                                            @RequestParam int cantidad,
                                             @RequestParam java.math.BigDecimal precioNuevo,
                                             @RequestParam(required = false) String motivo,
                                             Authentication auth) {
-        solicitudService.crear(id, detalleId, precioNuevo, motivo, actual(auth), esMod(auth));
+        solicitudService.crear(id, detalleId, cantidad, precioNuevo, motivo, actual(auth), esMod(auth));
         return ResponseEntity.ok().build();
     }
 

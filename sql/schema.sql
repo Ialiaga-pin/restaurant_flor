@@ -75,6 +75,7 @@ CREATE TABLE detalle_orden (
                                cantidad             INTEGER       NOT NULL CHECK (cantidad > 0),
                                precio_unitario      NUMERIC(10,2) NOT NULL CHECK (precio_unitario >= 0),
                                subtotal             NUMERIC(10,2) NOT NULL CHECK (subtotal >= 0),
+                               precio_especial      BOOLEAN       NOT NULL DEFAULT FALSE,
                                fecha_agregado       TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
     -- la aritmética también la vigila la BD
                                CHECK (subtotal = cantidad * precio_unitario)
@@ -87,6 +88,7 @@ CREATE TABLE solicitudes_cambio_precio (
                                            id                          BIGSERIAL PRIMARY KEY,
                                            detalle_orden_id            BIGINT NOT NULL REFERENCES detalle_orden(id) ON DELETE CASCADE,
                                            precio_nuevo                NUMERIC(10,2) NOT NULL CHECK (precio_nuevo > 0),
+                                           cantidad                    INTEGER NOT NULL CHECK (cantidad > 0),
                                            motivo                      VARCHAR(200),
                                            estado                      VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE'
                                                CHECK (estado IN ('PENDIENTE','APROBADA','RECHAZADA')),

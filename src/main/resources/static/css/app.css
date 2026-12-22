@@ -277,6 +277,7 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .toast em { color: var(--muted); font-size: .8rem; }
 .toast-acciones { display: flex; gap: 8px; }
 .linea-cant { min-width: 2ch; text-align: center; font-weight: 700; }
+.linea-precio-especial { grid-column: 1 / -1; color: #9B5142; font-size: .82rem; font-weight: 700; }
 .btn-step, .btn-quitar { min-width: 44px; min-height: 44px; border: none; border-radius: 10px; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
 .btn-step { background: #334155; color: var(--texto); }
 .btn-quitar { background: #7f1d1d; color: #fecaca; }

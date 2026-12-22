@@ -26,6 +26,9 @@ public class DetalleOrden {
     @Column(name = "subtotal", nullable = false, precision = 10, scale = 2)
     private BigDecimal subtotal;
 
+    @Column(name = "precio_especial", nullable = false)
+    private boolean precioEspecial;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Orden getOrden() { return orden; }
@@ -38,4 +41,6 @@ public class DetalleOrden {
     public void setPrecioUnitario(BigDecimal precioUnitario) { this.precioUnitario = precioUnitario; }
     public BigDecimal getSubtotal() { return subtotal; }
     public void setSubtotal(BigDecimal subtotal) { this.subtotal = subtotal; }
+    public boolean isPrecioEspecial() { return precioEspecial; }
+    public void setPrecioEspecial(boolean precioEspecial) { this.precioEspecial = precioEspecial; }
 }

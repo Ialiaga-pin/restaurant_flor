@@ -43,13 +43,13 @@ public class SolicitudService {
         DetalleOrden detalle = solicitud.getDetalle();
         return new SolicitudVista(solicitud.getId(), detalle.getOrden().getId(),
                 detalle.getOrden().getMesa().getNumero(), detalle.getVariante().getNombreVariante(),
-                detalle.getPrecioUnitario(), solicitud.getPrecioNuevo(), solicitud.getMotivo(),
+                detalle.getPrecioUnitario(), solicitud.getPrecioNuevo(), solicitud.getCantidad(), solicitud.getMotivo(),
                 solicitud.getSolicitadaPor() != null ? solicitud.getSolicitadaPor().getUsername() : "?",
                 solicitud.getEstado().name());
     }
 
     @Transactional
-    public void crear(Long ordenId, Long detalleId, BigDecimal precioNuevo, String motivo,
+    public void crear(Long ordenId, Long detalleId, int cantidad, BigDecimal precioNuevo, String motivo,
                       Usuario usuario, boolean esMod) {
         if (esMod) throw new IllegalStateException("El MOD cambia el precio directamente, no lo solicita");
         precioNuevo = validarPrecio(precioNuevo);
@@ -62,6 +62,9 @@ public class SolicitudService {
         Orden orden = detalle.getOrden();
         if (orden.getEstado() != OrdenEstado.ABIERTA) {
             throw new IllegalStateException("La orden ya está cerrada");
+        }
+        if (cantidad < 1 || cantidad > detalle.getCantidad()) {
+            throw new IllegalArgumentException("La cantidad debe estar entre 1 y " + detalle.getCantidad());
         }
         if (!esMod && !orden.getCamarero().getId().equals(usuario.getId())) {
             throw new IllegalStateException("No puedes pedir precios en una orden ajena");
@@ -79,6 +82,7 @@ public class SolicitudService {
         SolicitudCambioPrecio solicitud = new SolicitudCambioPrecio();
         solicitud.setDetalle(detalle);
         solicitud.setPrecioNuevo(precioNuevo);
+        solicitud.setCantidad(cantidad);
         solicitud.setMotivo(textoMotivo);
         solicitud.setSolicitadaPor(usuario);
         SolicitudCambioPrecio guardada = solicitudes.save(solicitud);
@@ -163,9 +167,28 @@ public class SolicitudService {
         solicitud.setResueltaPor(mod);
         solicitud.setFechaResolucion(OffsetDateTime.now());
         if (aprobar) {
-            detalle.setPrecioUnitario(solicitud.getPrecioNuevo());
-            detalle.setSubtotal(solicitud.getPrecioNuevo().multiply(BigDecimal.valueOf(detalle.getCantidad())));
-            detalles.save(detalle);
+            int cantidadSolicitada = solicitud.getCantidad();
+            if (cantidadSolicitada > detalle.getCantidad()) {
+                throw new IllegalStateException("No puedes aprobar: ya no quedan suficientes unidades en esta línea");
+            }
+            if (cantidadSolicitada == detalle.getCantidad()) {
+                detalle.setPrecioUnitario(solicitud.getPrecioNuevo());
+                detalle.setSubtotal(solicitud.getPrecioNuevo().multiply(BigDecimal.valueOf(cantidadSolicitada)));
+                detalle.setPrecioEspecial(true);
+                detalles.save(detalle);
+            } else {
+                detalle.setCantidad(detalle.getCantidad() - cantidadSolicitada);
+                detalle.setSubtotal(detalle.getPrecioUnitario().multiply(BigDecimal.valueOf(detalle.getCantidad())));
+                detalles.save(detalle);
+                DetalleOrden separada = new DetalleOrden();
+                separada.setOrden(orden);
+                separada.setVariante(detalle.getVariante());
+                separada.setCantidad(cantidadSolicitada);
+                separada.setPrecioUnitario(solicitud.getPrecioNuevo());
+                separada.setSubtotal(solicitud.getPrecioNuevo().multiply(BigDecimal.valueOf(cantidadSolicitada)));
+                separada.setPrecioEspecial(true);
+                detalles.save(separada);
+            }
             orden.setTotal(detalles.totalDe(orden.getId()));
         }
 

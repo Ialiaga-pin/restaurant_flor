@@ -95,7 +95,7 @@
             const title = document.createElement('strong');
             title.append(posIcon('price'), document.createTextNode(` Mesa ${s.mesaNumero} · ${s.lineaNombre}`));
             const prices = document.createElement('span');
-            prices.textContent = `$${s.precioActual} → $${s.precioNuevo}`;
+            prices.textContent = `${s.cantidad} unidad(es): $${s.precioActual} → $${s.precioNuevo}`;
             const detail = document.createElement('em');
             detail.textContent = `${s.motivo || 'sin motivo'} · pide ${s.solicitante}`;
 
@@ -112,7 +112,7 @@
 
             const approveForm = document.createElement('form');
             approveForm.dataset.pos = '';
-            approveForm.dataset.confirm = `Se actualizará el precio de ${s.lineaNombre} en la cuenta de la mesa ${s.mesaNumero} a $${s.precioNuevo}. El total de la cuenta cambiará. ¿Aprobar?`;
+            approveForm.dataset.confirm = `Se cambiará el precio de ${s.cantidad} unidad(es) de ${s.lineaNombre} en la mesa ${s.mesaNumero} a $${s.precioNuevo} cada una. ¿Aprobar?`;
             approveForm.action = `/mod/solicitudes/${encodeURIComponent(s.id)}/aprobar`;
             approveForm.method = 'post';
             approveForm.append(csrfInput());

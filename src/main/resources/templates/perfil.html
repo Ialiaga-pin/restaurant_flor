@@ -68,7 +68,6 @@
         </form>
     </section>
 </main>
-<script th:src="@{/js/app.js}"></script>
 <script>
     const formularioPerfil = document.querySelector('.perfil-form');
     const claveNueva = document.getElementById('claveNueva');
@@ -76,8 +75,37 @@
     const errorClave = document.getElementById('error-clave');
 
     function evaluarClave() {
-        return window.evaluarReglasPassword(claveNueva);
+        const valor = claveNueva.value;
+        const reglas = {
+            longitud: [...valor].length >= 8,
+            mayuscula: /\p{Lu}/u.test(valor),
+            numero: /\p{Nd}/u.test(valor),
+            especial: /[^\p{L}\p{Nd}]/u.test(valor)
+        };
+        const cumplidas = Object.values(reglas).filter(Boolean).length;
+        const barra = document.getElementById('barra-fuerza');
+        barra.style.width = `${cumplidas * 25}%`;
+        barra.dataset.nivel = String(cumplidas);
+        document.getElementById('texto-fuerza').textContent = !valor ? 'Escribe una contraseña nueva' :
+            cumplidas === 4 ? 'Contraseña segura' : cumplidas >= 3 ? 'Contraseña casi lista' : 'Contraseña débil';
+        document.querySelectorAll('#requisitos-clave [data-regla]').forEach(item => {
+            item.classList.toggle('cumplida', reglas[item.dataset.regla]);
+        });
+        if (errorClave.dataset.tipo === 'reglas') errorClave.textContent = '';
+        return reglas;
     }
+
+    claveNueva.addEventListener('input', evaluarClave);
+    document.querySelectorAll('.perfil-form .password-toggle').forEach(button => {
+        button.addEventListener('click', () => {
+            const input = document.getElementById(button.getAttribute('aria-controls'));
+            const mostrar = input.type === 'password';
+            input.type = mostrar ? 'text' : 'password';
+            button.setAttribute('aria-pressed', String(mostrar));
+            button.setAttribute('aria-label', mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña');
+            button.querySelector('use').setAttribute('href', mostrar ? '#i-eye-off' : '#i-eye');
+        });
+    });
 
     confirmarClave.addEventListener('input', () => {
         if (errorClave.dataset.tipo === 'confirmacion') errorClave.textContent = '';

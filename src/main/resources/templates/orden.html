@@ -29,16 +29,16 @@
             <span class="linea-nombre" th:text="${l.nombre}">Pino</span>
             <span class="linea-acciones">
                 <span class="linea-ctrl">
-                    <form data-pos th:action="@{/camarero/ordenes/{o}/items/{d}/menos(o=${orden.id},d=${l.id})}" method="post">
+                    <form data-pos th:if="${!l.precioEspecial}" th:action="@{/camarero/ordenes/{o}/items/{d}/menos(o=${orden.id},d=${l.id})}" method="post">
                         <button class="btn-step" type="submit" th:disabled="${orden.estado != 'ABIERTA'}"
                                 th:aria-label="${'Quitar una unidad de ' + l.nombre}"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
                     </form>
                     <span class="linea-cant" th:text="${l.cantidad}">1</span>
-                    <form data-pos th:action="@{/camarero/ordenes/{o}/items/{d}/mas(o=${orden.id},d=${l.id})}" method="post">
+                    <form data-pos th:if="${!l.precioEspecial}" th:action="@{/camarero/ordenes/{o}/items/{d}/mas(o=${orden.id},d=${l.id})}" method="post">
                         <button class="btn-step" type="submit" th:disabled="${orden.estado != 'ABIERTA'}"
                                 th:aria-label="${'Agregar una unidad de ' + l.nombre}"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
                     </form>
-                    <form data-pos data-pending="Quitando producto…"
+                    <form data-pos th:if="${!l.precioEspecial}" data-pending="Quitando producto…"
                           th:attr="data-confirm=${'Se quitarán todas las unidades de ' + l.nombre + ' de esta cuenta y volverán al stock. ¿Continuar?'}"
                           th:action="@{/camarero/ordenes/{o}/items/{d}/quitar(o=${orden.id},d=${l.id})}" method="post">
                         <button class="btn-quitar" type="submit" th:disabled="${orden.estado != 'ABIERTA'}"
@@ -49,6 +49,8 @@
                     <summary aria-label="Solicitar precio especial"><svg class="icon" aria-hidden="true"><use href="#i-price"/></svg></summary>
                     <form data-pos th:action="@{/camarero/ordenes/{id}/solicitudes(id=${orden.id})}" method="post">
                         <input type="hidden" name="detalleId" th:value="${l.id}">
+                        <input class="cant" type="number" name="cantidad" min="1" th:max="${l.cantidad}" value="1" required
+                               th:aria-label="'Unidades a cambiar de ' + ${l.nombre}">
                         <input class="cant" type="number" step="0.01" min="0.01" name="precioNuevo" required
                                th:aria-label="'Nuevo precio para ' + ${l.nombre}">
                         <input class="cant motivo" type="text" name="motivo" maxlength="200" placeholder="Motivo"
@@ -64,6 +66,8 @@
                 </form>
             </span>
             <span class="linea-sub" th:text="${'$' + l.subtotal}">$1500</span>
+            <span class="linea-precio-especial" th:if="${l.precioEspecial}"
+                  th:text="${'Producto con precio $' + l.precioUnitario}">Producto con precio $0</span>
         </div>
     </section>
 
@@ -93,6 +97,7 @@
 <script th:src="@{/js/app.js}"></script>
 <script th:inline="javascript">
     const ordenId = /*[[${orden.id}]]*/ 0;
+    const usuarioActual = /*[[${usuario.username}]]*/ '';
     const esMod = /*[[${esMod}]]*/ false;
     let ordenAbierta = /*[[${orden.estado == 'ABIERTA'}]]*/ true;
 
@@ -125,14 +130,14 @@
         const controls = document.createElement('span');
         controls.className = 'linea-ctrl';
         const base = '/camarero/ordenes/' + ordenId + '/items/' + linea.id;
-        controls.append(formAccion(base + '/menos', posIcon('minus'), 'btn-step', 'Quitar una unidad de ' + linea.nombre));
+        if (!linea.precioEspecial) controls.append(formAccion(base + '/menos', posIcon('minus'), 'btn-step', 'Quitar una unidad de ' + linea.nombre));
         const cantidad = document.createElement('span');
         cantidad.className = 'linea-cant';
         cantidad.textContent = linea.cantidad;
         cantidad.setAttribute('aria-label', 'cantidad');
         controls.append(cantidad);
-        controls.append(formAccion(base + '/mas', posIcon('plus'), 'btn-step', 'Agregar una unidad de ' + linea.nombre));
-        controls.append(formAccion(base + '/quitar', posIcon('trash'), 'btn-quitar', 'Eliminar ' + linea.nombre + ' de la orden',
+        if (!linea.precioEspecial) controls.append(formAccion(base + '/mas', posIcon('plus'), 'btn-step', 'Agregar una unidad de ' + linea.nombre));
+        if (!linea.precioEspecial) controls.append(formAccion(base + '/quitar', posIcon('trash'), 'btn-quitar', 'Eliminar ' + linea.nombre + ' de la orden',
             'Se quitarán todas las unidades de ' + linea.nombre + ' de esta cuenta y volverán al stock. ¿Continuar?'));
         actions.append(controls);
         if (ordenAbierta && esMod) {
@@ -170,6 +175,15 @@
             id.type = 'hidden';
             id.name = 'detalleId';
             id.value = linea.id;
+            const cantidad = document.createElement('input');
+            cantidad.className = 'cant';
+            cantidad.type = 'number';
+            cantidad.name = 'cantidad';
+            cantidad.min = '1';
+            cantidad.max = linea.cantidad;
+            cantidad.value = '1';
+            cantidad.required = true;
+            cantidad.setAttribute('aria-label', 'Unidades a cambiar de ' + linea.nombre);
             const precio = document.createElement('input');
             precio.className = 'cant';
             precio.type = 'number';
@@ -189,7 +203,7 @@
             submit.className = 'btn-agregar';
             submit.type = 'submit';
             submit.textContent = 'Pedir';
-            form.append(id, precio, motivo, submit);
+            form.append(id, cantidad, precio, motivo, submit);
             details.append(summary, form);
             actions.append(details);
         }
@@ -198,6 +212,12 @@
         subtotal.className = 'linea-sub';
         subtotal.textContent = '$' + linea.subtotal;
         row.append(nombre, actions, subtotal);
+        if (linea.precioEspecial) {
+            const etiquetaPrecio = document.createElement('span');
+            etiquetaPrecio.className = 'linea-precio-especial';
+            etiquetaPrecio.textContent = 'Producto con precio $' + linea.precioUnitario;
+            row.append(etiquetaPrecio);
+        }
         return row;
     }
 
@@ -296,6 +316,7 @@
                 details.querySelector('summary').textContent = 'Solicitado';
                 details.querySelectorAll('input, button').forEach(control => control.disabled = true);
             }
+            if (!result?.error) window.alert('Solicitud enviada. Te avisaremos cuando el administrador la apruebe o rechace.');
         }
     };
 
@@ -313,6 +334,16 @@
                 .then(renderCatalogo);
             stomp.subscribe('/tema/stock', message => aplicarStock(JSON.parse(message.body)));
             stomp.subscribe('/tema/orden/' + ordenId, message => renderLineas(JSON.parse(message.body)));
+            stomp.subscribe('/tema/solicitudes', message => {
+                const evento = JSON.parse(message.body);
+                if (evento.tipo !== 'RESUELTA') return;
+                const s = evento.solicitud;
+                if (s.solicitante !== usuarioActual) return;
+                const aprobada = s.estado === 'APROBADA';
+                window.alert(aprobada
+                    ? `Solicitud aprobada: ${s.cantidad} unidad(es) de ${s.lineaNombre} quedan a $${s.precioNuevo} c/u. El resto conserva su precio.`
+                    : `Solicitud rechazada: ${s.cantidad} unidad(es) de ${s.lineaNombre} conservan su precio de $${s.precioActual} c/u.`);
+            });
             stomp.subscribe('/tema/sistema', message => {
                 if (JSON.parse(message.body).tipo === 'CIERRE') location.reload();
             });
